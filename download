@@ -1,0 +1,11 @@
+# Never commit these
+all.csv
+*.csv
+.env
+.env.*
+!.env.example
+.dev.vars
+.wrangler/
+node_modules/
+*.pem
+*.key
