@@ -1,0 +1,15 @@
+name = "seatwise-api"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Public (non-secret) settings. Secrets are NOT stored here - see DEPLOYMENT.md.
+[vars]
+GOOGLE_CLIENT_ID = "437007721003-6fdslfcbpqed1p2uuits01g1jorks53k.apps.googleusercontent.com"
+RAZORPAY_KEY_ID = "rzp_live_TvxgDmQODaEt0i"
+# Your GitHub Pages ORIGIN only (no path, no trailing slash), e.g. https://yourname.github.io  - several origins can be separated by commas
+ALLOWED_ORIGIN = "https://REPLACE-WITH-YOUR-GITHUB-USERNAME.github.io"
+
+# Run `npx wrangler kv namespace create SEATWISE` and paste the id it prints below.
+[[kv_namespaces]]
+binding = "SEATWISE"
+id = "REPLACE-WITH-KV-NAMESPACE-ID"
