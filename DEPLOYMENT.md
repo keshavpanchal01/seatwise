@@ -1,66 +1,65 @@
-# Seatwise – Premium payments: setup (Cloudflare Pages)
+# Seatwise – what you need to do (about 15 minutes)
 
-Your site stays on Cloudflare Pages. The new files add a small secure server part (`functions/` and `lib/`) that Cloudflare runs for you automatically. Nothing to install, no terminal.
+Everything else is already built and connected. The website is `https://seatwise-u4d.pages.dev`.
+Do these in order. Never paste your Razorpay Key Secret anywhere except the Cloudflare box in Step 4.
 
-**Important:** your Pages project must be connected to your GitHub repository (that is how it already updates when you upload). If you ever used "Direct upload / drag and drop" instead, server files will NOT work; tell me and I will give you the alternative.
+## Step 1 – New Razorpay keys (your old secret was shared in chat)
+Razorpay Dashboard → Account & Settings → API Keys → **Regenerate Live Key**. Keep the new **Key ID** (starts `rzp_live_`) and **Key Secret** in a notepad.
 
-## Step 0 – Razorpay keys (do this first)
-Your Key Secret was pasted in an earlier chat, so treat it as exposed. In Razorpay: Account & Settings → API Keys → **Regenerate Live Key**. Keep the new **Key ID** (starts `rzp_live_`) and new **Key Secret** open in a notepad. Never paste the Key Secret in any chat or on GitHub.
+## Step 2 – Upload to GitHub
+Unzip this ZIP. In your GitHub repository click **Add file → Upload files**, drag in everything from the unzipped folder (keep the `functions` and `lib` folders), then **Commit changes**.
+(If it asks to replace files, yes. It must include `config.js`, which contains `API_BASE: '/api'`.)
 
-## Step 1 – Upload to GitHub
-1. Unzip `seatwise-project.zip` on your computer.
-2. GitHub → your repository → **Add file → Upload files**.
-3. Drag in EVERYTHING inside the unzipped folder, keeping folders: `index.html`, `config.js`, `all.csv`, `schema.sql`, `_headers`, and the folders `functions` and `lib` (and `tests`, optional). Easiest: drag the folders themselves.
-4. Commit changes. Cloudflare will start a build automatically (it may show an error about missing settings until Steps 2–4 are done; that is expected).
+## Step 3 – Create the database
+Cloudflare dashboard → **Storage & Databases → D1 SQL Database → Create database** → name it `seatwise-db` → Create.
+Then: **Workers & Pages → your Pages project → Settings → Bindings → Add → D1 database** → Variable name: `DB` (capital letters) → choose `seatwise-db` → Save.
+(The tables create themselves. Nothing to paste.)
 
-## Step 2 – Create the database (Cloudflare dashboard)
-1. dash.cloudflare.com → **Storage & Databases → D1 SQL Database → Create database**. Name: `seatwise-db`. Create.
-2. Open it → **Console** tab → open the file `schema.sql` from the ZIP in Notepad, copy ALL of it, paste into the console box, click **Execute**. You should see the 4 tables created.
-
-## Step 3 – Connect the database to your site
-Workers & Pages → your Pages project (`seatwise-u4d`) → **Settings → Bindings → Add → D1 database**
-- Variable name: `DB` (exactly, capital letters)
-- D1 database: `seatwise-db`
-Save (Production).
-
-## Step 4 – Paste the settings
-Same project → **Settings → Variables and Secrets → Add** (Production). Add these five:
-
-| Name | Type | Value |
+## Step 4 – Paste your Razorpay credentials
+Same project → **Settings → Variables and Secrets → Add**:
+| Name | Type | Paste |
 |---|---|---|
-| `GOOGLE_CLIENT_ID` | Text | `437007721003-i8csj3qirbjbgp7d0kjfiso3mevi70q2.apps.googleusercontent.com` |
-| `RAZORPAY_KEY_ID` | Text | your LIVE Key ID `rzp_live_...` |
-| `RAZORPAY_KEY_SECRET` | **Secret** | your LIVE Key Secret |
-| `SESSION_SECRET` | **Secret** | any long random text, 48+ characters (mash the keyboard). Keep it private. |
-| `RAZORPAY_WEBHOOK_SECRET` | **Secret** | any long random text (you will paste the SAME text into Razorpay in Step 5) |
+| `RAZORPAY_KEY_ID` | Text | your new Key ID (`rzp_live_...`) |
+| `RAZORPAY_KEY_SECRET` | **Secret** | your new Key Secret |
 
-Choose type **Secret** (not Text) for the three marked Secret.
+## Step 5 – Start it
+**Deployments → latest deployment → Retry deployment.** When it finishes, open `https://seatwise-u4d.pages.dev/api/` – it must say `"configured":true`. If it lists something under `missing`, repeat Step 3 or 4.
 
-## Step 5 – Razorpay webhook
-Razorpay Dashboard → Account & Settings → **Webhooks → Add New Webhook** (make sure you are in **Live** mode)
-- Webhook URL: `https://seatwise-u4d.pages.dev/api/webhook`
-- Secret: the same text as `RAZORPAY_WEBHOOK_SECRET`
-- Active events: tick **payment.captured** and **order.paid**
-Save.
+## Step 6 – Google (only if sign-in shows an error)
+Google Cloud Console → APIs & Services → Credentials → your OAuth client → **Authorized JavaScript origins** → add `https://seatwise-u4d.pages.dev` → Save. (Consent screen: set to **In production**.) Can take up to a few hours to apply.
 
-## Step 6 – Redeploy
-Cloudflare Pages project → **Deployments** → latest → **Retry deployment** (settings only apply to new deployments).
+## Step 7 – Razorpay website approval
+Live payments need your website approved in Razorpay: Account & Settings → Website and App Settings → add `https://seatwise-u4d.pages.dev`. Your Razorpay account must be fully activated.
 
-## Step 7 – Check it
-1. Open `https://seatwise-u4d.pages.dev/api/` – you must see `"configured":true`. If it lists names under `missing`, add those settings and redo Step 6.
-2. Real test (one time): open the site → click a locked row → Google sign-in → username → the Razorpay window opens automatically → pay ₹10 → the green ✓ appears. Sign out, sign in again: ✓ is back, no payment asked. Refund yourself from the Razorpay dashboard if you want the ₹10 back.
+## Step 8 – One real test
+Open the site → click a locked row → Google sign-in → username → pay ₹10 → green ✓ appears. Sign out and in again: ✓ stays, no new payment. (Refund yourself in Razorpay if you wish.)
 
-## Recommended extra protection (2 minutes, free)
-Cloudflare dashboard → your domain/Pages → **Security → WAF → Rate limiting rules → Create**: if URI Path starts with `/api/`, limit 30 requests per 1 minute per IP, action Block. (The code has its own limits too, but this one covers all visitors together.)
+## Optional – extra safety net (recommended)
+Razorpay → Account & Settings → **Webhooks → Add**: URL `https://seatwise-u4d.pages.dev/api/webhook`, events **payment.captured** and **order.paid**, a secret text of your choice. Then in Cloudflare add a **Secret** named `RAZORPAY_WEBHOOK_SECRET` with the same text and retry the deployment. Without it everything still works; it only helps if a buyer closes the browser right after paying.
 
-## Daily data updates
-Unchanged: replace `all.csv` in GitHub.
+## If something is wrong
+- Red message on the Premium page → it names what's missing.
+- "Payment checkout requires the Cloudflare Worker backend" → `config.js` on GitHub has an empty `API_BASE`; upload `config.js` from this ZIP.
+- Daily data update: just replace `all.csv` in GitHub, as before.
 
-## Where is the data?
-D1 database `seatwise-db`: tables `users` (premium yes/no), `orders`, `payments` (payment IDs), `audit` (events, no secrets). View them in the D1 Console, e.g. `SELECT * FROM audit ORDER BY id DESC LIMIT 20;`. If the audit shows `extra_payment_needs_refund`, someone paid twice; refund that payment in Razorpay.
+## Commands (only if you prefer a terminal to GitHub's web upload)
+Run inside a folder that holds this unzipped project (Node.js 22 or newer for the test).
+```
+node tests/backend.test.mjs
+git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git site
+cp -r config.js lib functions tests DEPLOYMENT.md TESTING_REPORT.md site/
+cd site
+git add config.js lib functions tests DEPLOYMENT.md TESTING_REPORT.md
+git commit -m "Fix Premium checkout"
+git push
+```
+Replace YOUR-USERNAME/YOUR-REPOSITORY with your own repository.
 
-## Google sign-in not working? Check in this order
-1. **Cause #1 (most likely right after upgrading):** the new version signs you in through the server part, so Steps 2–6 above must be finished. Open the Premium page: a red message such as "Premium server is missing settings: ..." or "Sign-in failed: ..." tells you what is missing. Also open `https://seatwise-u4d.pages.dev/api/` – it must show `"configured":true`.
-2. `GOOGLE_CLIENT_ID` in Cloudflare must be EXACTLY the same as in `config.js`: `437007721003-i8csj3qirbjbgp7d0kjfiso3mevi70q2.apps.googleusercontent.com` (the old README mentions a different ID; ignore it).
-3. Google Cloud Console → APIs & Services → Credentials → that OAuth client → **Authorized JavaScript origins** must contain `https://seatwise-u4d.pages.dev` (no trailing slash, no path). OAuth consent screen should be **In production**. Changes can take up to a few hours to apply.
-4. **Quick rollback** to the old client-side-only sign-in while you finish setup: upload `config-rollback/config.js` (from the ZIP) over `config.js` in GitHub. Sign-in works again; buying Premium stays off until you put the normal `config.js` back.
+## Testing a failed payment (no money is charged)
+Open checkout, then close the window, or decline / let the UPI request expire. The Premium page must say it has not been activated, and no tick appears. Press Buy Premium to retry.
+
+## After refunding a payment
+A refund does not remove Premium by itself. In the D1 Console run (with the buyer's email):
+```
+UPDATE users SET premium=0, premium_at=NULL WHERE email='buyer@example.com';
+```
