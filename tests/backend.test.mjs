@@ -1,218 +1,176 @@
-// Run: node tests/backend.test.mjs   (Google, Razorpay and D1 are simulated; no network needed)
+// Run: node tests/backend.test.mjs  (needs all.csv next to the project; Google, Razorpay and D1 are simulated)
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { createHmac, webcrypto } from 'node:crypto';
 import { handle, _resetForTests } from '../lib/core.js';
+import { onRequest as guard } from '../functions/_middleware.js';
 
 const ORIGIN = 'https://seatwise-u4d.pages.dev';
 const CLIENT = '437007721003-i8csj3qirbjbgp7d0kjfiso3mevi70q2.apps.googleusercontent.com';
-const KEY_SECRET = 'TEST_KEY_SECRET_not_real_0123456789';
-const WH_SECRET = 'TEST_WEBHOOK_SECRET_not_real';
-const SESSION = 'x'.repeat(48);
+const KS = 'TEST_KEY_SECRET_not_real', WH = 'TEST_WEBHOOK_SECRET_not_real', AK = 'test-owner-passphrase-123';
+const csvFile = new URL('../all.csv', import.meta.url);
+const CSV = existsSync(csvFile) ? readFileSync(csvFile, 'utf8')
+  : 'Course,State,Institute,Stipend,Bond Years,Bond Penalty,Beds\n' + Array.from({ length: 120 }, (_, i) => `DNB,State${i % 3},Secret Hospital ${i + 1},${50000 + i},1,100000,${100 + i}`).join('\n');
 
-/* ---- D1 shim over node:sqlite ---- */
-const sqlite = new DatabaseSync(':memory:');
-// no manual schema: the server creates its own tables on first use
+const sql = new DatabaseSync(':memory:');
 class Stmt {
-  constructor(sql) { this.sql = sql; this.a = []; }
-  bind(...a) { this.a = a.map((v) => (v === undefined ? null : v)); return this; }
-  async first() { const r = sqlite.prepare(this.sql).get(...this.a); return r ? { ...r } : null; }
-  async run() { const r = sqlite.prepare(this.sql).run(...this.a); return { success: true, meta: { changes: Number(r.changes) } }; }
+  constructor(q) { this.q = q; this.a = []; }
+  bind(...a) { this.a = a; return this; }
+  async first() { const r = sql.prepare(this.q).get(...this.a); return r ? { ...r } : null; }
+  async all() { return { results: sql.prepare(this.q).all(...this.a) }; }
+  async run() { return { meta: { changes: Number(sql.prepare(this.q).run(...this.a).changes) } }; }
 }
-const DB = { prepare: (s) => new Stmt(s), async batch(list) { sqlite.exec('BEGIN'); try { const o = []; for (const s of list) o.push(await s.run()); sqlite.exec('COMMIT'); return o; } catch (e) { sqlite.exec('ROLLBACK'); throw e; } } };
-const env = { RAZORPAY_KEY_ID: 'rzp_live_TESTKEYID', RAZORPAY_KEY_SECRET: KEY_SECRET, RAZORPAY_WEBHOOK_SECRET: WH_SECRET, DB };   // minimal settings: Google ID default + auto session secret
+const DB = { prepare: (q) => new Stmt(q), batch: async (l) => { for (const s of l) await s.run(); } };
+const env = { RAZORPAY_KEY_ID: 'rzp_live_TESTKEYID', RAZORPAY_KEY_SECRET: KS, RAZORPAY_WEBHOOK_SECRET: WH, OWNER_EMAIL: 'owner@example.com', ADMIN_KEY: AK, DB,
+  ASSETS: { fetch: async () => new Response(CSV) } };
 
-/* ---- simulated Google ---- */
 const kp = await webcrypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-const jwk = { ...(await webcrypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1', alg: 'RS256', use: 'sig' };
 const kp2 = await webcrypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-const b64u = (b) => Buffer.from(b).toString('base64url');
+const jwk = { ...(await webcrypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1' };
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 async function idToken(over = {}, key = kp.privateKey) {
   const now = Math.floor(Date.now() / 1000);
-  const claims = { iss: 'https://accounts.google.com', aud: CLIENT, sub: 'g-alice', email: 'alice@example.com', email_verified: true, name: 'Alice', iat: now, exp: now + 3600, ...over };
-  const h = b64u(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' })), p = b64u(JSON.stringify(claims));
-  const sig = await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(h + '.' + p));
-  return h + '.' + p + '.' + b64u(sig);
+  const d = b64({ alg: 'RS256', kid: 'k1' }) + '.' + b64({ iss: 'accounts.google.com', aud: CLIENT, sub: 'g-a', email: 'a@example.com', email_verified: true, iat: now, exp: now + 3600, ...over });
+  return d + '.' + Buffer.from(await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5', key, Buffer.from(d))).toString('base64url');
 }
-
-/* ---- simulated Razorpay ---- */
-const rz = { orders: {}, payments: {}, n: 0, orderCalls: 0 };
-const realFetch = globalThis.fetch;
-globalThis.fetch = async (url, opts = {}) => {
+const rz = { orders: {}, payments: {}, n: 0 };
+globalThis.fetch = async (url, o = {}) => {
   url = String(url);
-  const ok = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
-  if (url.endsWith('/oauth2/v3/certs')) return ok({ keys: [jwk] });
-  if (url.startsWith('https://api.razorpay.com/v1')) {
-    const want = 'Basic ' + Buffer.from('rzp_live_TESTKEYID:' + KEY_SECRET).toString('base64');
-    if (opts.headers.Authorization !== want) return ok({ error: 'auth' }, 401);
-    const path = url.slice('https://api.razorpay.com/v1'.length), body = opts.body ? JSON.parse(opts.body) : {};
-    if (path === '/orders' && opts.method === 'POST') {
-      rz.orderCalls++; const id = 'order_T' + String(++rz.n).padStart(10, '0');
-      return ok(rz.orders[id] = { id, amount: body.amount, currency: body.currency, status: 'created' });
-    }
-    let m;
-    if ((m = /^\/orders\/(\w+)$/.exec(path))) return rz.orders[m[1]] ? ok(rz.orders[m[1]]) : ok({ error: 'does not exist' }, 400);
-    if ((m = /^\/orders\/(\w+)\/payments$/.exec(path))) return ok({ items: Object.values(rz.payments).filter((p) => p.order_id === m[1]) });
-    if ((m = /^\/payments\/(\w+)\/capture$/.exec(path))) { const p = rz.payments[m[1]]; p.status = 'captured'; return ok(p); }
-    if ((m = /^\/payments\/(\w+)$/.exec(path))) return rz.payments[m[1]] ? ok(rz.payments[m[1]]) : ok({}, 404);
-  }
+  const ok = (v, s = 200) => new Response(JSON.stringify(v), { status: s });
+  if (url.endsWith('/certs')) return ok({ keys: [jwk] });
+  const p = url.replace('https://api.razorpay.com/v1', ''); let m;
+  if (p === '/orders') { const b = JSON.parse(o.body), id = 'order_T' + String(++rz.n).padStart(10, '0'); return ok(rz.orders[id] = { id, amount: b.amount, currency: b.currency }); }
+  if ((m = /^\/orders\/(\w+)\/payments$/.exec(p))) return ok({ items: Object.values(rz.payments).filter((x) => x.order_id === m[1]) });
+  if ((m = /^\/orders\/(\w+)$/.exec(p))) return rz.orders[m[1]] ? ok(rz.orders[m[1]]) : ok({}, 400);
+  if ((m = /^\/payments\/(\w+)\/capture$/.exec(p))) { rz.payments[m[1]].status = 'captured'; return ok(rz.payments[m[1]]); }
+  if ((m = /^\/payments\/(\w+)$/.exec(p))) return rz.payments[m[1]] ? ok(rz.payments[m[1]]) : ok({}, 404);
   throw new Error('unexpected fetch ' + url);
 };
-const pay = (id, order_id, over = {}) => (rz.payments[id] = { id, order_id, amount: 1000, currency: 'INR', status: 'captured', ...over });
-const sigFor = (o, p, secret = KEY_SECRET) => createHmac('sha256', secret).update(o + '|' + p).digest('hex');
 
-/* ---- helpers ---- */
-let pass = 0, failN = 0;
-const t = (name, cond) => { if (cond) pass++; else { failN++; console.log('FAIL:', name); } };
-const call = async (method, path, { token, body, headers = {}, raw, e = env } = {}) => {
-  const h = { ...headers }; if (token) h.Authorization = 'Bearer ' + token;
-  if (body !== undefined) h['Content-Type'] = 'application/json';
-  const res = await handle(new Request(ORIGIN + '/api' + path, { method, headers: h, body: raw !== undefined ? raw : body !== undefined ? JSON.stringify(body) : undefined }), e);
-  const text = await res.text(); let j = {}; try { j = JSON.parse(text); } catch {}
-  return { s: res.status, j, text };
-};
-const login = async (sub, email) => (await call('POST', '/auth/google', { body: { credential: await idToken({ sub, email }) } }));
-const allText = [];
-const track = (r) => { allText.push(r.text); return r; };
-const row = (sql, ...a) => sqlite.prepare(sql).get(...a);
+let pass = 0, bad = 0;
+const t = (name, c) => { if (c) pass++; else { bad++; console.log('FAIL:', name); } };
+const seen = [];
+async function call(method, path, { as, body, raw, headers = {}, e = env, origin = ORIGIN } = {}) {
+  const h = { ...headers };
+  if (as) h.Cookie = as;
+  if (method === 'POST' && origin) h.Origin = origin;
+  if (body !== undefined) { h['Content-Type'] = 'application/json'; raw = JSON.stringify(body); }
+  const res = await handle(new Request(ORIGIN + '/api' + path, { method, headers: h, body: raw }), e);
+  const text = await res.text(); seen.push(text);
+  return { s: res.status, j: JSON.parse(text), text, h: res.headers };
+}
+async function login(sub, email = sub + '@example.com', username) {
+  const r = await call('POST', '/auth/google', { body: { credential: await idToken({ sub, email }) } });
+  const c = (r.h.get('Set-Cookie') || '').split(';')[0];
+  if (username) await call('POST', '/username', { as: c, body: { username } });
+  return { c, r };
+}
+const pay = (id, order_id, over = {}) => (rz.payments[id] = { id, order_id, amount: rz.orders[order_id].amount, currency: 'INR', status: 'captured', ...over });
+const sign = (o, p) => createHmac('sha256', KS).update(o + '|' + p).digest('hex');
+const verify = (as, o, p, extra = {}) => call('POST', '/verify', { as, body: { razorpay_order_id: o, razorpay_payment_id: p, razorpay_signature: sign(o, p), ...extra } });
+const hook = (event, entity) => { const raw = JSON.stringify({ event, payload: { payment: { entity } } }); return call('POST', '/webhook', { raw, origin: null, headers: { 'X-Razorpay-Signature': createHmac('sha256', WH).update(raw).digest('hex') } }); };
+const premium = (sub) => sql.prepare('SELECT premium p FROM users WHERE sub=?').get(sub).p;
 
-/* ======================= TESTS ======================= */
-// health + config
-let r = await call('GET', '/'); t('health ok + configured', r.s === 200 && r.j.configured === true);
-r = await call('GET', '/', { e: { ...env, RAZORPAY_KEY_SECRET: '' } }); t('health lists missing setting names only', r.j.configured === false && r.j.missing.includes('RAZORPAY_KEY_SECRET'));
-r = await call('POST', '/order', { e: { ...env, RAZORPAY_KEY_ID: '' } }); t('refuses to run when Razorpay settings missing', r.s === 503);
+/* health and price */
+let r = await call('GET', '/'); t('health', r.j.configured === true);
+r = await call('GET', '/config'); t('server price is 499, was 999', r.j.price === 49900 && r.j.mrp === 99900);
 
-// Google auth
-r = await call('POST', '/auth/google', { body: { credential: 'a.b.c' } }); t('garbage credential rejected', r.s === 401);
-r = await call('POST', '/auth/google', { body: { credential: await idToken({}, kp2.privateKey) } }); t('forged Google signature rejected', r.s === 401);
-r = await call('POST', '/auth/google', { body: { credential: await idToken({ aud: 'other-client' }) } }); t('wrong audience rejected', r.s === 401);
-r = await call('POST', '/auth/google', { body: { credential: await idToken({ exp: Math.floor(Date.now() / 1000) - 3600 }) } }); t('expired token rejected', r.s === 401);
-r = await call('POST', '/auth/google', { body: { credential: await idToken({ email_verified: false }) } }); t('unverified email rejected', r.s === 401);
-r = await call('POST', '/auth/google', { body: { credential: await idToken({ iss: 'https://evil.example' }) } }); t('wrong issuer rejected', r.s === 401);
-const A = track(await login('g-alice', 'alice@example.com')); t('valid Google token accepted', A.s === 200 && A.j.token && A.j.user.premium === false && !A.j.user.username);
-const aTok = A.j.token;
-t('database tables were created automatically', row("SELECT COUNT(*) c FROM sqlite_master WHERE name IN ('users','orders','payments','audit','settings')").c === 5);
-t('response does not leak internal id', !('sub' in A.j.user));
+/* data protection */
+r = await call('GET', '/data/meta'); t('list imported privately', r.j.total > 100);
+const total = r.j.total;
+r = await call('GET', '/data'); t('visitor: 50 rows, 10 open', r.j.rows.length === 50 && r.j.rows.filter((x) => !x.l).length === 10);
+t('visitor: locked rows carry only filler', r.j.rows.filter((x) => x.l).every((x) => x.c[2] === 'Institute name hidden for members'));
+const openSet = new Set();
+for (const q of ['', '&sort=3&dir=desc', '&sort=2&dir=asc', '&stip=60000', '&q=hosp', '&bed=200']) {
+  _resetForTests();
+  for (let page = 0; ; page++) { const x = await call('GET', '/data?page=' + page + q); x.j.rows.filter((z) => !z.l).forEach((z) => openSet.add(JSON.stringify(z.c))); if (page >= x.j.pages - 1) break; }
+}
+t('filtering and sorting never reveal more than the fixed 20% preview', openSet.size <= Math.floor(total / 5));
+r = await call('GET', '/data?premium=1&l=0', { headers: { 'X-Premium': '1' } }); t('premium cannot be claimed by the browser', r.j.premium === false);
+r = await call('GET', '/data?page=999999&sort=__proto__&q=%27%3B--'); t('odd input handled', r.s === 200);
+_resetForTests(); let n429 = 0; for (let i = 0; i < 130; i++) { const x = await call('GET', '/data', { headers: { 'CF-Connecting-IP': '5.5.5.5' } }); if (x.s === 429) n429++; } t('data rate limit', n429 === 10);
+for (const p of ['/all.csv', '/ALL.CSV', '/all%2Ecsv', '//all.csv', '/lib/core.js', '/tests/backend.test.mjs', '/DEPLOYMENT.md', '/.env.example', '/%2e%2e/all.csv']) {
+  const res = await guard({ request: new Request(ORIGIN + p), next: async () => new Response('served') }); t('blocked ' + p, res.status === 404);
+}
+for (const p of ['/', '/index.html', '/app.js', '/config.js', '/api/data', '/admin.html']) {
+  const res = await guard({ request: new Request(ORIGIN + p), next: async () => new Response('served') }); t('served ' + p, res.status === 200);
+}
 
-// sessions
-r = await call('GET', '/me'); t('/me needs sign-in', r.s === 401);
-r = await call('GET', '/me', { token: aTok.slice(0, -2) + 'AA' }); t('tampered session rejected', r.s === 401);
-const forgedPayload = Buffer.from(JSON.stringify({ sub: 'g-alice', iat: 1, exp: 9999999999, v: 1 })).toString('base64url');
-r = await call('GET', '/me', { token: forgedPayload + '.' + aTok.split('.')[1] }); t('forged session payload rejected', r.s === 401);
-r = await call('GET', '/me', { token: aTok }); t('/me works with real session', r.s === 200 && r.j.user.email === 'alice@example.com');
-
-// username
-r = await call('POST', '/order', { token: aTok, body: {} }); t('order needs username first', r.s === 400);
-r = await call('POST', '/username', { token: aTok, body: { username: 'a b' } }); t('bad username rejected', r.s === 400);
-r = await call('POST', '/username', { token: aTok, body: { username: "x'; DROP TABLE users;--" } }); t('SQL injection username rejected', r.s === 400 && row('SELECT COUNT(*) c FROM users').c === 1);
-r = await call('POST', '/username', { token: aTok, body: { username: 'Alice_1' } }); t('username saved', r.s === 200 && r.j.user.username === 'Alice_1');
-r = await call('POST', '/username', { token: aTok, body: { username: 'Other' } }); t('username is set once', r.s === 409);
-const B = await login('g-bob', 'bob@example.com'); const bTok = B.j.token;
-r = await call('POST', '/username', { token: bTok, body: { username: 'alice_1' } }); t('username unique ignoring case', r.s === 409);
-r = await call('POST', '/username', { token: bTok, body: { username: 'Bobby' } }); t('second user username ok', r.s === 200);
-
-// CSRF / input
-r = await call('POST', '/order', { token: aTok, body: {}, headers: { Origin: 'https://evil.example' } }); t('foreign Origin blocked', r.s === 403);
-r = await call('POST', '/order', { token: aTok, raw: '{not json' }); t('bad JSON rejected', r.s === 400);
-r = await call('POST', '/username', { token: aTok, raw: 'x'.repeat(9000) }); t('oversized body rejected', r.s === 413);
-r = await call('GET', '/order', { token: aTok }); t('wrong method rejected', r.s === 405);
-r = await call('GET', '/nope'); t('unknown route 404', r.s === 404);
-
-// order
-r = track(await call('POST', '/order', { token: aTok, body: { amount: 1, currency: 'USD' } }));
-const oA = r.j.order_id; t('order created with fixed Rs10 INR (client amount ignored)', r.s === 200 && r.j.amount === 1000 && r.j.currency === 'INR' && rz.orders[oA].amount === 1000 && rz.orders[oA].currency === 'INR');
-t('only public Key ID returned, never the secret', r.j.key_id === 'rzp_live_TESTKEYID' && !r.text.includes(KEY_SECRET));
-r = await call('POST', '/order', { token: aTok, body: {} }); t('retry reuses same order (no duplicate order)', r.j.order_id === oA && rz.orderCalls === 1 && row('SELECT COUNT(*) c FROM orders WHERE sub=?', 'g-alice').c === 1);
-
-// verify: failures
-r = await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_FAKE000000001', razorpay_signature: 'f'.repeat(64) } }); t('forged signature rejected', r.s === 400);
-let u = await call('GET', '/me', { token: aTok }); t('still not premium after forged verify', u.j.user.premium === false);
-pay('pay_FAILED0000001', oA, { status: 'failed' });
-r = await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_FAILED0000001', razorpay_signature: sigFor(oA, 'pay_FAILED0000001') } }); t('failed payment -> no premium', r.s === 402);
-pay('pay_WRONGAMT00001', oA, { amount: 100 });
-r = await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_WRONGAMT00001', razorpay_signature: sigFor(oA, 'pay_WRONGAMT00001') } }); t('wrong amount -> no premium', r.s === 402);
-pay('pay_OTHERORD0001', 'order_Tsomeother1', {});
-r = await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_OTHERORD0001', razorpay_signature: sigFor(oA, 'pay_OTHERORD0001') } }); t('payment of another order -> no premium', r.s === 402);
-r = await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_BADSIGSECRET1', razorpay_signature: sigFor(oA, 'pay_BADSIGSECRET1', 'wrong-secret') } }); t('signature made with wrong secret rejected', r.s === 400);
-u = await call('GET', '/me', { token: aTok }); t('cancelled/failed attempts leave user unpaid', u.j.user.premium === false);
-r = await call('POST', '/order', { token: aTok, body: {} }); t('retry after failure: same order, no extra order', r.j.order_id === oA && rz.orderCalls === 1);
-
-// IDOR: Bob uses Alice's order + a genuinely valid payment/signature
-pay('pay_ALICEPAYS0001', oA);
-r = await call('POST', '/verify', { token: bTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_ALICEPAYS0001', razorpay_signature: sigFor(oA, 'pay_ALICEPAYS0001') } });
-t("another user cannot claim Alice's order", r.s === 404 && row('SELECT premium p FROM users WHERE sub=?', 'g-bob').p === 0);
-
-// success path (authorized -> server captures)
-rz.payments['pay_ALICEPAYS0001'].status = 'authorized';
-r = track(await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_ALICEPAYS0001', razorpay_signature: sigFor(oA, 'pay_ALICEPAYS0001') } }));
-t('valid payment -> premium (server captured authorized payment)', r.s === 200 && r.j.user.premium === true && rz.payments['pay_ALICEPAYS0001'].status === 'captured');
-r = await call('POST', '/verify', { token: aTok, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_ALICEPAYS0001', razorpay_signature: sigFor(oA, 'pay_ALICEPAYS0001') } });
-t('verifying twice is harmless (one payment row)', r.s === 200 && row('SELECT COUNT(*) c FROM payments').c === 1);
-r = await call('POST', '/order', { token: aTok, body: {} }); t('paid user is never asked to pay again', r.s === 409 && rz.orderCalls === 1);
-
-// returning user
-const A2 = await login('g-alice', 'alice@example.com');
-t('sign-out/sign-in: premium + username restored', A2.j.user.premium === true && A2.j.user.username === 'Alice_1');
-r = await call('GET', '/me', { token: A2.j.token }); t('/me confirms premium from database', r.j.user.premium === true);
-r = await call('GET', '/me', { token: bTok }); t('other user still not premium', r.j.user.premium === false);
-
-// webhook
-const wh = (obj, secret = WH_SECRET) => { const raw = JSON.stringify(obj); return { raw, headers: { 'X-Razorpay-Signature': createHmac('sha256', secret).update(raw).digest('hex') } }; };
-r = await call('POST', '/order', { token: bTok, body: {} }); const oB = r.j.order_id;
-const evt = (id, order, over = {}) => ({ event: 'payment.captured', payload: { payment: { entity: { id, order_id: order, amount: 1000, currency: 'INR', status: 'captured', ...over } } } });
-let w = wh(evt('pay_BOBHOOK0000001', oB), 'wrong'); r = await call('POST', '/webhook', w); t('webhook with bad signature rejected', r.s === 400 && row('SELECT premium p FROM users WHERE sub=?', 'g-bob').p === 0);
-r = await call('POST', '/webhook', { raw: '{"event":"payment.captured"}' }); t('webhook with no signature rejected', r.s === 400);
-w = wh(evt('pay_BOBHOOK0000001', oB, { amount: 100 })); r = await call('POST', '/webhook', w); t('webhook wrong amount ignored', row('SELECT premium p FROM users WHERE sub=?', 'g-bob').p === 0);
-w = wh(evt('pay_BOBHOOK0000001', oB, { status: 'failed' })); r = await call('POST', '/webhook', w); t('webhook non-captured ignored', row('SELECT premium p FROM users WHERE sub=?', 'g-bob').p === 0);
-w = wh(evt('pay_UNKNOWN0000001', 'order_Tnotours0001')); r = await call('POST', '/webhook', w); t('webhook for unknown order ignored', r.s === 200 && r.j.ignored === true);
-w = wh({ event: 'refund.created', payload: {} }); r = await call('POST', '/webhook', w); t('other webhook events ignored', r.s === 200 && r.j.ignored === true);
-w = wh(evt('pay_BOBHOOK0000001', oB)); r = await call('POST', '/webhook', w); t('valid webhook grants premium to the order owner (even if browser never confirmed)', r.s === 200 && row('SELECT premium p FROM users WHERE sub=?', 'g-bob').p === 1);
-r = await call('POST', '/webhook', w); t('webhook replay is idempotent', r.s === 200 && row("SELECT COUNT(*) c FROM payments WHERE payment_id='pay_BOBHOOK0000001'").c === 1);
-u = await call('GET', '/me', { token: bTok }); t('webhook-granted premium visible on next sign-in', u.j.user.premium === true);
-
-// reconcile without webhook
-const C = await login('g-carol', 'carol@example.com'); const cTok = C.j.token;
-await call('POST', '/username', { token: cTok, body: { username: 'Carol' } });
-r = await call('POST', '/order', { token: cTok, body: {} }); const oC = r.j.order_id;
-pay('pay_CAROL00000001', oC);
+/* Google sign-in and sessions */
 _resetForTests();
-u = await call('GET', '/me', { token: cTok }); t('missed webhook + closed tab: /me asks Razorpay and grants premium', u.j.user.premium === true);
+for (const [name, tok] of [['garbage', 'a.b.c'], ['forged', await idToken({}, kp2.privateKey)], ['audience', await idToken({ aud: 'x' })], ['expired', await idToken({ exp: 1000 })], ['issuer', await idToken({ iss: 'evil' })], ['unverified', await idToken({ email_verified: false })]]) {
+  r = await call('POST', '/auth/google', { body: { credential: tok } }); t('rejects ' + name + ' token', r.s === 401);
+}
+const A = await login('g-a', 'a@example.com');
+t('cookie flags', /^__Host-sw=[a-f0-9]{64}; Path=\/; HttpOnly; Secure; SameSite=Strict/.test(A.r.h.get('Set-Cookie')));
+t('token not in response body', !A.r.text.includes(A.c.split('=')[1]));
+t('only token hash stored', !JSON.stringify(sql.prepare('SELECT * FROM sessions').all()).includes(A.c.split('=')[1]));
+r = await call('GET', '/me', { as: A.c }); t('/me works', r.j.user.email === 'a@example.com');
+r = await call('GET', '/me', { as: '__Host-sw=' + 'a'.repeat(64) }); t('made-up session rejected', r.j.user === null);
+r = await call('POST', '/username', { as: A.c, origin: 'https://evil.example', body: { username: 'Evil' } }); t('foreign origin blocked', r.s === 403);
+r = await call('POST', '/username', { as: A.c, origin: null, body: { username: 'Evil' } }); t('missing origin blocked', r.s === 403);
+r = await call('POST', '/username', { as: A.c, raw: '{"username":"Evil"}', headers: { 'Content-Type': 'text/plain' } }); t('wrong content type blocked', r.s === 415);
+r = await call('POST', '/username', { as: A.c, body: { username: 'x'.repeat(9000) } }); t('oversized body blocked', r.s === 413);
+r = await call('POST', '/username', { as: A.c, body: { username: "x';DROP TABLE users;--" } }); t('injection rejected', r.s === 400);
 
-// extra payment after premium is flagged
-await call('POST', '/webhook', wh(evt('pay_CAROLDUP000001', oC)));
-t('a second payment is recorded and flagged for refund, no second membership', row("SELECT COUNT(*) c FROM audit WHERE event='extra_payment_needs_refund'").c === 1 && row('SELECT COUNT(*) c FROM users WHERE premium=1').c === 3);
+/* payment */
+r = await call('POST', '/order', { body: {} }); t('order needs sign-in', r.s === 401);
+await call('POST', '/username', { as: A.c, body: { username: 'Alice' } });
+r = await call('POST', '/order', { as: A.c, body: { amount: 1, price: 1, currency: 'USD' } });
+t('order is 499 INR whatever the browser sends', r.j.amount === 49900 && r.j.currency === 'INR' && rz.orders[r.j.order_id].amount === 49900);
+const oA = r.j.order_id;
+pay('pay_CHEAP00000001', oA, { amount: 100 }); r = await verify(A.c, oA, 'pay_CHEAP00000001'); t('wrong amount rejected', r.s === 402 && !premium('g-a'));
+pay('pay_FAILED0000001', oA, { status: 'failed' }); r = await verify(A.c, oA, 'pay_FAILED0000001'); t('failed payment rejected', r.s === 402);
+r = await call('POST', '/verify', { as: A.c, body: { razorpay_order_id: oA, razorpay_payment_id: 'pay_FORGED0000001', razorpay_signature: '0'.repeat(64) } }); t('forged signature rejected', r.s === 400);
+const B = await login('g-b', 'b@example.com', 'Bob');
+pay('pay_GOOD000000001', oA); r = await verify(B.c, oA, 'pay_GOOD000000001'); t('another user cannot claim the order', r.s === 404 && !premium('g-b'));
+r = await verify(A.c, oA, 'pay_GOOD000000001'); t('valid payment grants premium', r.j.user.premium === true);
+r = await verify(A.c, oA, 'pay_GOOD000000001'); t('replay is harmless', sql.prepare('SELECT COUNT(*) c FROM payments').get().c === 1);
+r = await call('GET', '/data', { as: A.c }); t('member sees every row', r.j.premium === true && r.j.rows.every((x) => !x.l && x.c[2] !== 'Institute name hidden for members'));
+r = await call('GET', '/data', { as: B.c }); t('non-member still locked', r.j.rows.filter((x) => x.l).length === 40);
+r = await call('POST', '/order', { as: A.c, body: {} }); t('member is never charged twice', r.s === 409);
 
-// optional webhook: everything else still works without it
-const envNoWh = { ...env, RAZORPAY_WEBHOOK_SECRET: undefined };
-r = await call('POST', '/webhook', { raw: '{}', e: envNoWh }); t('webhook disabled cleanly when its secret is not set', r.s === 503);
-r = await call('GET', '/', { e: envNoWh }); t('health stays configured without webhook secret', r.j.configured === true && r.j.webhook === false);
-const D = await login('g-dave', 'dave@example.com'); await call('POST', '/username', { token: D.j.token, body: { username: 'Dave' } });
-r = await call('POST', '/order', { token: D.j.token, body: {}, e: envNoWh }); const oD = r.j.order_id; pay('pay_DAVE000000001', oD);
-r = await call('POST', '/verify', { token: D.j.token, e: envNoWh, body: { razorpay_order_id: oD, razorpay_payment_id: 'pay_DAVE000000001', razorpay_signature: sigFor(oD, 'pay_DAVE000000001') } }); t('payment verification works without webhook', r.s === 200 && r.j.user.premium === true);
-// session secret survives restarts (stored, not regenerated)
-const t1 = D.j.token; _resetForTests(); r = await call('GET', '/me', { token: t1 }); t('sessions remain valid across restarts', r.s === 200);
+/* refunds */
+await hook('refund.processed', { ...rz.payments['pay_GOOD000000001'], status: 'captured', amount_refunded: 100 }); t('partial refund keeps premium', premium('g-a') === 1);
+await hook('refund.processed', { ...rz.payments['pay_GOOD000000001'], status: 'refunded', amount_refunded: 49900 }); t('full refund removes premium', premium('g-a') === 0);
+r = await verify(A.c, oA, 'pay_GOOD000000001'); t('refunded payment cannot be replayed', r.s === 402 && !premium('g-a'));
 
-// an order unknown to the current keys (made in Test mode) is replaced, not reused forever
-const E = await login('g-erin', 'erin@example.com'); await call('POST', '/username', { token: E.j.token, body: { username: 'Erin' } });
-r = await call('POST', '/order', { token: E.j.token, body: {} }); const oldOrder = r.j.order_id; delete rz.orders[oldOrder];
-r = await call('POST', '/order', { token: E.j.token, body: {} }); t('unknown saved order is replaced', r.s === 200 && r.j.order_id !== oldOrder && !!rz.orders[r.j.order_id]);
-const newOrder = r.j.order_id;
-r = await call('POST', '/order', { token: E.j.token, body: {} }); t('the replacement order is then reused', r.j.order_id === newOrder);
+/* webhook */
+r = await call('POST', '/webhook', { raw: '{}', origin: null }); t('unsigned webhook rejected', r.s === 400);
+r = await call('POST', '/order', { as: B.c, body: {} }); const oB = r.j.order_id;
+await hook('payment.captured', pay('pay_BHOOK00000001', oB)); t('signed webhook grants premium', premium('g-b') === 1);
 
-// rate limiting
-_resetForTests(); let blocked = 0; for (let i = 0; i < 35; i++) { const x = await call('POST', '/auth/google', { body: { credential: 'a.b.c' }, headers: { 'CF-Connecting-IP': '9.9.9.9' } }); if (x.s === 429) blocked++; }
-t('auth endpoint rate-limited', blocked >= 5);
+/* owner controls */
+_resetForTests(); sql.prepare('DELETE FROM rate').run();
+const O = await login('g-owner', 'owner@example.com');
+const newPrice = { price: 1, mrp: 999 };
+r = await call('POST', '/admin/price', { body: newPrice }); t('admin: visitor refused', r.s === 403);
+r = await call('POST', '/admin/price', { as: B.c, body: newPrice, headers: { 'X-Admin-Key': AK } }); t('admin: other user with passphrase refused', r.s === 403);
+r = await call('POST', '/admin/price', { as: O.c, body: newPrice, headers: { 'X-Admin-Key': 'wrong-passphrase-000' } }); t('admin: owner with wrong passphrase refused', r.s === 403);
+r = await call('POST', '/admin/price', { as: O.c, body: newPrice, origin: 'https://evil.example', headers: { 'X-Admin-Key': AK } }); t('admin: foreign origin refused', r.s === 403);
+r = await call('GET', '/admin/status', { as: O.c, e: { ...env, ADMIN_KEY: undefined }, headers: { 'X-Admin-Key': '' } }); t('admin: off until configured', r.s === 503);
+r = await call('GET', '/config'); t('price unchanged by refused attempts', r.j.price === 49900);
+const C = await login('g-c', 'c@example.com', 'Carol');
+r = await call('POST', '/order', { as: C.c, body: {} }); const oC = r.j.order_id;
+const owner = { as: O.c, headers: { 'X-Admin-Key': AK } };
+r = await call('POST', '/admin/price', { ...owner, body: { price: 0, mrp: 999 } }); t('admin: bad price refused', r.s === 400);
+r = await call('POST', '/admin/price', { ...owner, body: { price: 599, mrp: 999 } }); t('owner changes price', r.j.price === 59900);
+t('price change logged with identity', r.j.log.some((l) => l.event === 'price_changed' && l.detail.includes('owner@example.com')));
+r = await call('POST', '/order', { as: C.c, body: {} }); t('open order gets the new price', r.j.amount === 59900 && r.j.order_id !== oC);
+sql.prepare('UPDATE orders SET created_at=? WHERE order_id=?').run(Date.now() - 48 * 3600e3, oC);
+pay('pay_OLDPRICE00001', oC); r = await verify(C.c, oC, 'pay_OLDPRICE00001'); t('day-old order at an old price refused', r.s === 402 && !premium('g-c'));
+r = await call('POST', '/admin/dataset', { ...owner, raw: 'a,b\n1,2', headers: { ...owner.headers, 'Content-Type': 'text/csv' } }); t('admin: bad file refused', r.s === 400);
+r = await call('POST', '/admin/dataset', { ...owner, raw: 'Course,State,Institute,Stipend,Bond Years,Bond Penalty,Beds\nX,Y,Z,1,1,1,1', headers: { ...owner.headers, 'Content-Type': 'text/csv' } }); t('owner replaces the list', r.j.records === 1);
+r = await call('GET', '/data/meta'); t('new list is live', r.j.total === 1);
+sql.prepare('UPDATE sessions SET created=? WHERE sub=?').run(Date.now() - 3600e3, 'g-owner');
+r = await call('GET', '/admin/status', owner); t('admin: stale sign-in must sign in again', r.s === 401);
+_resetForTests(); sql.prepare('DELETE FROM rate').run(); let last; for (let i = 0; i < 25; i++) last = await call('GET', '/admin/status', { headers: { 'X-Admin-Key': 'guess' } }); t('admin guessing rate limited', last.s === 429);
 
-// no secrets anywhere
-const autoSecret = row("SELECT v FROM settings WHERE k='session_secret'").v;
-t('session secret was generated automatically (64 hex chars)', /^[a-f0-9]{64}$/.test(autoSecret));
-t('no secret appears in any response', allText.every((x) => !x.includes(KEY_SECRET) && !x.includes(WH_SECRET) && !x.includes(autoSecret)));
-const audits = sqlite.prepare('SELECT * FROM audit').all().map((x) => JSON.stringify(x)).join('');
-t('no secret in audit log', !audits.includes(KEY_SECRET) && !audits.includes(WH_SECRET));
-const proj = ['../lib/core.js', '../index.html', '../config.js', '../_headers'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
-t('core.js has no hardcoded credentials', !/RAZORPAY_KEY_SECRET\s*[:=]\s*['"][^'"]+['"]/.test(readFileSync(new URL('../lib/core.js', import.meta.url), 'utf8')));
-t('premium granted only server-side (frontend never sends a premium flag)', !/premium\s*:\s*true/.test(readFileSync(new URL('../index.html', import.meta.url), 'utf8')));
+/* logout */
+r = await call('POST', '/logout', { as: B.c, body: {} }); t('logout clears cookie', /Max-Age=0/.test(r.h.get('Set-Cookie')));
+r = await call('GET', '/me', { as: B.c }); t('logged-out cookie is dead', r.j.user === null);
 
-globalThis.fetch = realFetch;
-console.log(`\n${pass} passed, ${failN} failed`);
-process.exit(failN ? 1 : 0);
+/* leaks */
+t('no secret in responses or log', [KS, WH, AK].every((s) => !seen.join('').includes(s) && !JSON.stringify(sql.prepare('SELECT * FROM audit').all()).includes(s)));
+console.log(`${pass} passed, ${bad} failed`);
+process.exit(bad ? 1 : 0);

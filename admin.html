@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Seatwise owner</title>
+<style>
+body{margin:0;background:#060608;color:#f5f5f7;font:15px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:520px;margin:0 auto;padding:28px 16px}
+section{border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:18px;margin:16px 0}
+label{display:block;margin:10px 0 4px;color:#9d9da8}
+input{box-sizing:border-box;width:100%;height:44px;background:#15151b;color:#f5f5f7;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:0 12px;font:inherit}
+input[type=file]{padding:9px}
+button{margin-top:14px;height:44px;padding:0 22px;border:0;border-radius:999px;background:#f5f5f7;color:#08080a;font:inherit;font-weight:650;cursor:pointer}
+#msg{min-height:22px}
+li{color:#9d9da8;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Seatwise owner</h1>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <section>
+    <p>1. Sign in with the owner Google account.</p>
+    <div id="gbtn"></div>
+    <label for="key">2. Owner passphrase</label>
+    <input id="key" type="password" autocomplete="off">
+    <button type="button" id="open">Open controls</button>
+  </section>
+  <div id="panel" hidden>
+    <section>
+      <h2>Price (whole rupees)</h2>
+      <label for="price">Price customers pay</label><input id="price" type="number" min="1" step="1">
+      <label for="mrp">Original price (shown struck through)</label><input id="mrp" type="number" min="1" step="1">
+      <button type="button" id="saveprice">Save price</button>
+    </section>
+    <section>
+      <h2>College list</h2>
+      <p>Records now: <b id="records">0</b></p>
+      <label for="file">Choose the new all.csv</label><input id="file" type="file" accept=".csv,text/csv">
+      <button type="button" id="upload">Upload list</button>
+    </section>
+    <section><h2>Recent activity</h2><ul id="log"></ul></section>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
