@@ -360,7 +360,7 @@
     loadScript('https://accounts.google.com/gsi/client').then(function(){
       if (!window.google || !google.accounts || !$('gbtn')) return;
       google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle });
-      google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', text: 'signin_with', shape: 'pill', width: 280 });
+      google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', width: 280 });
     }).catch(function(e){ setMsg(e.message, 'err'); });
   }
   function signOut(){
@@ -427,11 +427,11 @@
     } else {
       act = '<div class="profile"><div class="avatar" aria-hidden="true">' + esc(u.username.charAt(0).toUpperCase()) + '</div><div><div class="who"><span>' + esc(u.username) + '</span>' +
         (u.premium ? '<span class="tick" title="Verified Premium member" aria-label="Verified Premium member">✓</span>' : '') + '</div><div class="email">' + esc(u.email) + '</div></div></div>';
-      if (u.premium) act += '<div class="badge ok">✓ Verified Premium member</div><p>Your membership is linked to your Google account and is restored automatically when you sign in again.</p>';
+      if (u.premium) act += '<div class="badge ok">✓ Verified Premium member</div>';
       else act += '<div class="row"><button class="btn big" type="button" id="buy">Buy Premium ₹10</button></div>';
       act += '<div class="row"><button class="btn sec" type="button" id="sout">Sign out</button></div>';
     }
-    el.innerHTML = '<span class="eyebrow"><i></i>Membership</span><h1>Premium</h1>' +
+    el.innerHTML = '<h1>Premium</h1>' +
       '<div class="pcard">' + plan + '<div class="pact">' + act + '<div class="msg ' + P.cls + '" role="status" aria-live="polite">' + esc(P.msg) + '</div></div></div>';
     if (P.ready && !u) mountGoogle();
     if ($('sout')) $('sout').addEventListener('click', signOut);
@@ -504,15 +504,6 @@
 
   function route(){
     var h = currentRoute();
-    var tool = h === 'cutoff' || h === 'ladder' || h === 'demand' || h === 'analysis';
-    if (tool){
-      $('home').hidden = true;
-      $('page').hidden = true;
-      $('nav-home').classList.remove('active');
-      $('nav-premium').classList.remove('active');
-      $('nav-contact').classList.remove('active');
-      return;
-    }
     var p = PAGES.hasOwnProperty(h) ? PAGES[h] : null;
     $('home').hidden = !!p;
     $('page').hidden = !p;

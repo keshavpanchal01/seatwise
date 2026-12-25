@@ -24,7 +24,7 @@
 #tools .chip{background:var(--x-card2);border:1px solid var(--line2);color:#d6d6d6;border-radius:8px;padding:8px 9px;min-height:40px;font-size:12px;font-weight:600;line-height:1.25;display:flex;align-items:center;gap:7px;text-align:left;overflow-wrap:break-word;min-width:0;transition:transform .12s,background .15s,border-color .15s,box-shadow .15s}
 #tools .chip:hover{border-color:#777;transform:translateY(-1px)}
 #tools .chip:focus-visible,#tools .mini:focus-visible,#tools .seg button:focus-visible,#tools .tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#tools .chip[aria-pressed=true]{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#f5f5f7;box-shadow:none}
+#tools .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 16px var(--x-glow)}
 #tools .chip[aria-pressed=true]::before{content:"✓";font-weight:900;font-size:11px;flex:none}
 #tools .seg{display:inline-flex;background:var(--x-card2);border:1px solid var(--line2);border-radius:10px;padding:3px;gap:3px}
 #tools .seg button{background:transparent;border:0;padding:8px 16px;border-radius:8px;font-weight:700;font-size:13px;color:var(--muted);transition:.15s}
@@ -68,7 +68,7 @@
 #tools .rk{background:var(--x-card2);border:1px solid var(--line2);color:#d6d6d6;border-radius:8px;padding:6px 11px;font-size:13px;font-weight:700;transition:.15s}
 #tools .rk:hover{border-color:#777}
 #tools .rk:focus-visible{outline:2px solid #fff;outline-offset:2px}
-#tools .rk[aria-pressed=true]{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#f5f5f7}
+#tools .rk[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 #tools .u-kpis{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 #tools .u-kpi{background:var(--x-panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 #tools .u-kpi b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px;font-weight:700}
@@ -124,21 +124,13 @@
 #tools .seg button[aria-pressed=true]{color:#08080a}
 @media(max-width:600px){#tools table{min-width:0}}
 
-/* ---------- navigation menus (same look as the existing tabs) ---------- */
-/* Nav flyout styles live in index.html for a single source of truth.
-   Keep tools page visuals coherent with the premium glass language. */
-#tools .view{
-  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
-  border:1px solid var(--line);border-radius:20px;
-  box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);
+/* Navigation styling lives in theme.css. */
+/* six tabs need their own row on narrower screens */
+@media (max-width:760px){
+  header .container{flex-wrap:wrap;height:auto;padding-block:10px;justify-content:center;gap:8px}
+  nav{flex-wrap:wrap;justify-content:center;border-radius:22px}
 }
-#tools .card{
-  border-radius:16px;border:1px solid var(--line2);
-  background:radial-gradient(600px 220px at 0% 0%,rgba(139,124,255,.14),transparent 70%),rgba(12,12,16,.6);
-  backdrop-filter:blur(12px);
+@media (max-width:560px){
+  header .container{height:auto}
+  nav a,.navbtn{padding:6px 9px;font-size:12.5px}
 }
-#tools .chip{
-  transition:transform .15s var(--ease),background .15s,border-color .15s,box-shadow .15s;
-}
-#tools .chip:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.3)}
-#tools .chip[aria-pressed=true]{box-shadow:none}
