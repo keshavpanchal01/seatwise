@@ -265,21 +265,40 @@ function show(v){
   if(!DS){selectRound(ROUNDS[0]);return;}
   if(v==='cutoff')renderCutoff();else renderLadder();
 }
-function closeNav(){document.querySelectorAll('.navmenu').forEach(m=>{m.hidden=true;m.previousElementSibling.setAttribute('aria-expanded','false');});}
-document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',()=>{
-  const m=b.nextElementSibling,open=m.hidden;closeNav();
-  if(open){m.hidden=false;b.setAttribute('aria-expanded','true');m.style.left='';
-    const r=m.getBoundingClientRect(),over=r.right-(document.documentElement.clientWidth-8);if(over>0)m.style.left=(-over)+'px';}
+function closeNav(){
+  document.querySelectorAll('.navfly').forEach(m=>{m.hidden=true;});
+  document.querySelectorAll('.navbtn').forEach(b=>b.setAttribute('aria-expanded','false'));
+}
+document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',e=>{
+  e.stopPropagation();
+  const m=b.nextElementSibling,open=m.hidden;
+  closeNav();
+  if(open){
+    m.hidden=false;
+    b.setAttribute('aria-expanded','true');
+    // Keep the flyout within the viewport
+    requestAnimationFrame(()=>{
+      const r=m.getBoundingClientRect();
+      const overRight=r.right-(document.documentElement.clientWidth-12);
+      const overLeft=12-r.left;
+      if(overRight>0)m.style.marginLeft=(-overRight)+'px';
+      else if(overLeft>0)m.style.marginLeft=overLeft+'px';
+      else m.style.marginLeft='';
+    });
+  }
 }));
-document.addEventListener('click',e=>{if(!e.target.closest('.navdd')||e.target.closest('.navmenu a'))closeNav();});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.navdd') || e.target.closest('.fly-card')) closeNav();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
 /* Runs after the site's own router, which shows Home for any address it does not know. */
 function toolRoute(){
   const h=location.hash.replace(/^#/,''),v=Object.prototype.hasOwnProperty.call(ROUTES,h)?ROUTES[h]:null;
   closeNav();closeMenus();
   $('tools').hidden=!v;
-  $('nav-cutoffs').classList.toggle('active',v==='cutoff'||v==='ladder');
-  $('nav-demand').classList.toggle('active',v==='demand');
-  $('nav-analysis').classList.toggle('active',v==='u10k');
+  const cutoffsBtn=$('nav-cutoffs'), insightsBtn=$('nav-analysis');
+  if(cutoffsBtn) cutoffsBtn.classList.toggle('active',v==='cutoff'||v==='ladder');
+  if(insightsBtn) insightsBtn.classList.toggle('active',v==='demand'||v==='u10k');
   if(!v)return;
   $('home').hidden=true;$('nav-home').classList.remove('active');
   document.title=TITLES[v]+' — Seatwise';
