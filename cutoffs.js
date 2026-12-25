@@ -266,31 +266,28 @@ function show(v){
   if(v==='cutoff')renderCutoff();else renderLadder();
 }
 function closeNav(){
-  document.querySelectorAll('.navfly').forEach(m=>{m.hidden=true;});
+  document.querySelectorAll('.navfly,.navmenu').forEach(m=>{m.hidden=true;});
   document.querySelectorAll('.navbtn').forEach(b=>b.setAttribute('aria-expanded','false'));
 }
 document.querySelectorAll('.navbtn').forEach(b=>b.addEventListener('click',e=>{
+  e.preventDefault();
   e.stopPropagation();
-  const m=b.nextElementSibling,open=m.hidden;
+  const m=b.nextElementSibling;if(!m)return;
+  const open=m.hidden;
   closeNav();
-  if(open){
-    m.hidden=false;
-    b.setAttribute('aria-expanded','true');
-    // Keep the flyout within the viewport
-    requestAnimationFrame(()=>{
-      const r=m.getBoundingClientRect();
-      const overRight=r.right-(document.documentElement.clientWidth-12);
-      const overLeft=12-r.left;
-      if(overRight>0)m.style.marginLeft=(-overRight)+'px';
-      else if(overLeft>0)m.style.marginLeft=overLeft+'px';
-      else m.style.marginLeft='';
-    });
-  }
+  if(open){m.hidden=false;b.setAttribute('aria-expanded','true');}
 }));
 document.addEventListener('click',e=>{
-  if(!e.target.closest('.navdd') || e.target.closest('.fly-card')) closeNav();
+  if(!e.target.closest('.navdd')) closeNav();
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav();});
+document.querySelectorAll('.fly-card').forEach(a=>a.addEventListener('click',e=>{
+  const href=a.getAttribute('href')||'';
+  if(!href.startsWith('#')) return;
+  e.preventDefault();
+  closeNav();
+  if(location.hash!==href) location.hash=href;
+  else toolRoute();
+}));
 /* Runs after the site's own router, which shows Home for any address it does not know. */
 function toolRoute(){
   const h=location.hash.replace(/^#/,''),v=Object.prototype.hasOwnProperty.call(ROUTES,h)?ROUTES[h]:null;

@@ -504,6 +504,15 @@
 
   function route(){
     var h = currentRoute();
+    var tool = h === 'cutoff' || h === 'ladder' || h === 'demand' || h === 'analysis';
+    if (tool){
+      $('home').hidden = true;
+      $('page').hidden = true;
+      $('nav-home').classList.remove('active');
+      $('nav-premium').classList.remove('active');
+      $('nav-contact').classList.remove('active');
+      return;
+    }
     var p = PAGES.hasOwnProperty(h) ? PAGES[h] : null;
     $('home').hidden = !!p;
     $('page').hidden = !p;

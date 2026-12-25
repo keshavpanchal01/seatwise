@@ -82,22 +82,20 @@ nav{
   border:1px solid var(--line);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
 }
-nav a, .navbtn{
-  padding:8px 16px;border-radius:999px;color:var(--muted);
-  font-size:13.5px;font-weight:500;letter-spacing:-.01em;
-  transition:color .22s var(--ease),background .22s var(--ease),box-shadow .22s,transform .18s;
+nav > a, .navbtn{
+  padding:7px 16px;border-radius:999px;color:var(--muted);
+  font-size:14px;font-weight:500;
+  transition:color .2s,background .2s;
   border:0;background:transparent;cursor:pointer;font-family:inherit;white-space:nowrap;
   display:inline-flex;align-items:center;gap:6px;
 }
-nav a:hover, .navbtn:hover{color:var(--fg);background:rgba(255,255,255,.06)}
-nav a.active, .navbtn.active{
-  color:#08080a;background:var(--fg);font-weight:600;
-  box-shadow:0 2px 12px rgba(255,255,255,.18);
-}
-nav a.active:hover, .navbtn.active:hover{background:#fff;color:#000}
-.navchev{opacity:.55;transition:transform .3s var(--ease-out),opacity .2s}
-.navbtn[aria-expanded="true"] .navchev{transform:rotate(180deg);opacity:.9}
-.navbtn.active .navchev{opacity:.7}
+nav > a:hover, .navbtn:hover{color:var(--fg);background:transparent}
+nav > a.active, .navbtn.active{color:#08080a;background:var(--fg);font-weight:600;box-shadow:none}
+nav > a.active:hover, .navbtn.active:hover{color:#08080a;background:var(--fg)}
+.navchev{opacity:.6;transition:transform .28s var(--ease)}
+.navbtn[aria-expanded="true"]{color:var(--fg)}
+.navbtn[aria-expanded="true"] .navchev{transform:rotate(180deg);opacity:1}
+.navbtn.active[aria-expanded="true"]{color:#08080a}
 
 main{flex:1;padding-block:48px 80px}
 
@@ -308,46 +306,48 @@ footer a:hover{color:var(--fg)}
 @keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
-@keyframes flyin{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes flyin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #home>*{animation:rise .6s var(--ease) both}
 #home>*:nth-child(2){animation-delay:.05s}#home>*:nth-child(3){animation-delay:.1s}#home>*:nth-child(4){animation-delay:.15s}
 
 /* ---------- premium nav flyout (not a conventional dropdown) ---------- */
 .navdd{position:relative;display:flex}
 .navfly{
-  position:absolute;top:calc(100% + 14px);left:50%;transform:translateX(-50%);
-  z-index:50;min-width:340px;padding:10px;
-  border-radius:20px;
-  background:rgba(14,14,18,.82);
-  backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);
-  border:1px solid rgba(255,255,255,.12);
-  box-shadow:0 28px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.04),inset 0 1px 0 rgba(255,255,255,.08);
-  animation:flyin .32s var(--ease-out) both;
+  position:absolute;top:calc(100% + 12px);left:0;
+  z-index:50;width:min(420px,calc(100vw - 24px));padding:8px;
+  border-radius:18px;
+  background:rgba(12,12,16,.82);
+  backdrop-filter:blur(28px) saturate(1.6);-webkit-backdrop-filter:blur(28px) saturate(1.6);
+  border:1px solid var(--line2);
+  box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  animation:flyin .28s var(--ease) both;
 }
+#menu-analysis{left:auto;right:0}
 .navfly[hidden]{display:none}
 .fly-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fly-card{
-  display:flex;flex-direction:column;align-items:flex-start;gap:12px;
-  padding:16px 14px 15px;border-radius:14px;
-  background:rgba(255,255,255,.03);border:1px solid transparent;
-  color:var(--fg);text-decoration:none;
-  transition:background .22s,border-color .22s,transform .22s var(--ease),box-shadow .22s;
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;
+  padding:14px;border-radius:14px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+  color:var(--fg);text-decoration:none;text-align:left;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+  transition:background .2s,border-color .2s,transform .2s var(--ease),box-shadow .2s;
 }
 .fly-card:hover{
-  background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.1);
-  transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.35);
+  background:rgba(255,255,255,.09);border-color:var(--line2);
+  transform:translateY(-1px);
+  box-shadow:0 10px 24px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
 }
-.fly-card:active{transform:scale(.98)}
+.fly-card:active{transform:scale(.985)}
 .fly-icon{
-  width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
-  background:linear-gradient(145deg,rgba(139,124,255,.22),rgba(45,212,191,.12));
-  border:1px solid rgba(255,255,255,.08);color:var(--accent2);
-  transition:transform .25s var(--ease),box-shadow .25s;
+  width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+  background:var(--fg);color:#08080a;
+  box-shadow:0 6px 16px rgba(0,0,0,.25);
 }
-.fly-card:hover .fly-icon{transform:scale(1.06);box-shadow:0 6px 18px rgba(139,124,255,.25)}
-.fly-body{display:flex;flex-direction:column;gap:3px}
-.fly-title{font-size:14px;font-weight:650;letter-spacing:-.02em;line-height:1.25}
-.fly-desc{font-size:11.5px;color:var(--muted);line-height:1.35;font-weight:450}
+.fly-card:hover .fly-icon{transform:none}
+.fly-body{display:flex;flex-direction:column;gap:2px}
+.fly-title{font-size:14px;font-weight:650;letter-spacing:-.02em;line-height:1.25;color:var(--fg)}
+.fly-desc{font-size:12px;color:var(--muted);line-height:1.35;font-weight:450}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:760px){
@@ -355,7 +355,8 @@ footer a:hover{color:var(--fg)}
   .plan{border-right:0;border-bottom:1px solid var(--line)}
   header .container{flex-wrap:wrap;height:auto;padding-block:12px;justify-content:center;gap:10px}
   nav{flex-wrap:wrap;justify-content:center;border-radius:22px}
-  .navfly{left:0;transform:none;min-width:min(320px,calc(100vw - 32px))}
+  .navfly{left:0;right:auto;width:min(320px,calc(100vw - 32px))}
+  #menu-analysis{left:0;right:auto}
   .fly-grid{grid-template-columns:1fr}
 }
 @media (max-width:560px){
@@ -363,7 +364,7 @@ footer a:hover{color:var(--fg)}
   header .container{height:auto;gap:8px}
   .brand{font-size:17px;gap:8px}
   .mark{width:28px;height:28px;font-size:14px}
-  nav a,.navbtn{padding:7px 12px;font-size:12.5px}
+  nav > a,.navbtn{padding:6px 10px;font-size:13px}
   .panel{padding:16px}
   .filters{grid-template-columns:1fr}
   .stat{flex:1 1 calc(33% - 12px);min-width:0;padding:12px}
@@ -397,7 +398,7 @@ footer a:hover{color:var(--fg)}
                 <span class="fly-desc">Closing ranks by quota &amp; category</span>
               </span>
             </a>
-            <a href="#ladder" class="fly-card" role="menuitem">
+            <a href="#ladder" class="fly-card" role="menuitem" data-route="ladder">
               <span class="fly-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
               </span>
@@ -425,7 +426,7 @@ footer a:hover{color:var(--fg)}
                 <span class="fly-desc">Specialty popularity &amp; trends</span>
               </span>
             </a>
-            <a href="#analysis" class="fly-card" role="menuitem">
+            <a href="#analysis" class="fly-card" role="menuitem" data-route="analysis">
               <span class="fly-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
               </span>
