@@ -321,7 +321,7 @@ function renderLadder(){
   const pts=[];
   ds.mcourses.forEach((c,i)=>{
     const r=closing(i,qs,cs,true);
-    if(r)pts.push({key:ckey(c),name:c.t==='D'?c.n+' · Diploma':c.n,t:c.t,max:r.max,cnt:r.cnt,wl:uIsHectic(c.n)?'Hectic':'Chill'});
+    if(r)pts.push({key:ckey(c),name:c.t==='D'?c.n+' · Diploma':c.n,t:c.t,max:r.max,cnt:r.cnt});
   });
   if(!pts.length){box.innerHTML='<div class="nodata">No Data Available</div>';fav.hidden=true;return;}
   pts.sort((a,b)=>a.max-b.max||cmp(a.name,b.name));   // lowest closing rank (most competitive) at the top
@@ -360,20 +360,19 @@ function lDraw(box,tip,card,pts,xmax,qn,cn,svgId){
   const maxChars=Math.floor((ml-34)/(narrow?6.4:6.9));
   pts.forEach((p,k)=>{
     const cy=mt+k*rowH+rowH/2,cx=x(p.max),dip=p.t==='D',fav=L.fav.has(p.key);
-    const row=lEl('g',{tabindex:0,role:'img','aria-label':`${p.name} (${p.wl}): closing rank ${fmt(p.max)}${fav?', favourite':''}`},sv);row.style.outline='none';
+    const row=lEl('g',{tabindex:0,role:'img','aria-label':`${p.name}: closing rank ${fmt(p.max)}${fav?', favourite':''}`},sv);row.style.outline='none';
     const hl=lEl('rect',{x:0,y:cy-rowH/2,width:W,height:rowH,fill:'#fff','fill-opacity':0},row);
     lEl('line',{x1:ml,x2:cx,y1:cy,y2:cy,stroke:'#3a3a3a','stroke-width':1.2,'stroke-dasharray':'2 3'},row);
     const star=lEl('text',{x:8,y:cy+4.5,fill:fav?'#8b7cff':'#555','font-size':14},row);star.textContent=fav?'★':'☆';
     const lbl=lEl('text',{x:ml-10,y:cy+4,'text-anchor':'end',fill:fav?'#fff':'#d6d6d6','font-size':narrow?10.5:11.5,'font-weight':fav?800:600},row);
-    const wlT=' · '+p.wl,nm=Math.max(4,maxChars-wlT.length);
+    const nm=Math.max(4,maxChars);
     lbl.textContent=p.name.length>nm?p.name.slice(0,nm-1)+'…':p.name;
-    const wts=lEl('tspan',{fill:p.wl==='Hectic'?'#ff7a80':'#46d369','font-weight':700},lbl);wts.textContent=wlT;
     const glow=lEl('circle',{cx,cy,r:11,fill:'#8b7cff','fill-opacity':0},row);
     const dot=lEl('circle',{cx,cy,r:6,fill:dip?'#f5f5f7':'#8b7cff',stroke:dip?'#8b7cff':'#fff','stroke-width':dip?2.4:1.6},row);
     const val=lEl('text',{x:cx+13,y:cy+4,fill:'#f5f5f7','font-size':11.5,'font-weight':800},row);val.textContent=fmt(p.max);
     if(cx+13+val.getComputedTextLength()>W-4){val.setAttribute('x',cx-13);val.setAttribute('text-anchor','end');}
     const on=()=>{hl.setAttribute('fill-opacity',.06);glow.setAttribute('fill-opacity',.3);dot.setAttribute('r',8);
-      tip.innerHTML=`<div class="n">${esc(p.name)}</div><div class="r">${fmt(p.max)}</div><div class="m">${dip?'Diploma':'MD / MS / DNB'} · ${p.wl} · ${fmt(p.cnt)} allotment${p.cnt===1?'':'s'}<br>Quota: ${esc(qn.join(', '))}<br>Category: ${esc(cn.join(', '))}<br>${fav?'★ In favourites · click to remove':'☆ Click to add to favourites'}</div>`;
+      tip.innerHTML=`<div class="n">${esc(p.name)}</div><div class="r">${fmt(p.max)}</div><div class="m">${dip?'Diploma':'MD / MS / DNB'} · ${fmt(p.cnt)} allotment${p.cnt===1?'':'s'}<br>Quota: ${esc(qn.join(', '))}<br>Category: ${esc(cn.join(', '))}<br>${fav?'★ In favourites · click to remove':'☆ Click to add to favourites'}</div>`;
       const cr=card.getBoundingClientRect(),br=box.getBoundingClientRect();
       const tw=Math.min(300,cr.width-16);tip.style.maxWidth=tw+'px';
       let left=br.left-cr.left+cx+18;if(left+tw>cr.width-8)left=br.left-cr.left+cx-tw-18;if(left<8)left=8;
@@ -404,12 +403,6 @@ const U_LIMIT=30000;
 const U={type:'ALL',sort:'rank',band:U_LIMIT,term:'',ds:null,rec:[],dup:0,inited:false};
 const U_BANDS=[[10000,'Under 10K'],[20000,'Under 20K'],[30000,'Under 30K']];
 const uClass=(t,raw)=>t==='D'?'D':/^\(NBEMS\)/i.test(raw)?'DNB':/^M\.S\./i.test(raw)?'MS':/^M\.D\./i.test(raw)?'MD':'OTH';   // course class from the original course text
-/* Workload classification by typical RESIDENCY workload (in-house/emergency calls, OT/ICU/ward load, night shifts, duty hours),
-   not by lifestyle after training. Every branch name in 1.csv is in exactly one set; a name not listed (e.g. a new course in a
-   future file) is classified by keyword so that no branch is ever left out. */
-const U_HECTIC=new Set(['CARDIO VASCULAR & THORACIC SURGERY (DIRECT 6 YR)','EMERGENCY MEDICINE','GENERAL MEDICINE','GENERAL SURGERY','NEURO SURGERY','OBSTETRICS & GYNAECOLOGY','ORTHOPAEDICS','PAEDIATRIC SURGERY (DIRECT 6 YR)','PAEDIATRICS','PLASTIC & RECONSTRUCTIVE SURGERY (DIRECT 6 YR)','TRAUMATOLOGY & SURGERY','TROPICAL MEDICINE']);
-const U_CHILL=new Set(['ANAESTHESIOLOGY','ANATOMY','BIOCHEMISTRY','CLINICAL PATHOLOGY','COMMUNITY HEALTH & HOSPITAL ADMINISTRATION','COMMUNITY MEDICINE','DERMATOLOGY','DIABETOLOGY','ENT (OTORHINOLARYNGOLOGY)','FAMILY MEDICINE','FORENSIC MEDICINE','GERIATRIC MEDICINE','HEALTH ADMINISTRATION','IMMUNOHAEMATOLOGY & BLOOD TRANSFUSION','LABORATORY MEDICINE','MICROBIOLOGY','MPH EPIDEMIOLOGY','NUCLEAR MEDICINE','OPHTHALMOLOGY','PALLIATIVE MEDICINE','PATHOLOGY','PHARMACOLOGY','PHYSICAL MEDICINE & REHABILITATION','PHYSIOLOGY','PSYCHIATRY','PUBLIC HEALTH','RADIATION MEDICINE','RADIATION ONCOLOGY','RADIO DIAGNOSIS','RESPIRATORY MEDICINE','SPORTS MEDICINE','TB & CHEST DISEASES']);
-const uIsHectic=n=>U_HECTIC.has(n)||(!U_CHILL.has(n)&&/SURGER|TRAUMA|CRITICAL|EMERGENCY|OBSTETRIC|GYNAE|ORTHO|PAEDIATRIC|GENERAL MEDICINE/.test(n));
 function uPrepare(ds){
   const seen=new Set(),rec=[];let dup=0;
   ds.mcourses.forEach((mc,m)=>{
@@ -440,11 +433,10 @@ function uRender(){
   const pct=n=>(n/total*100).toFixed(2)+'%';
   const term=U.term.trim().toLowerCase();
   let html=`<div class="u-kpis"><div class="u-kpi"><b>Total candidates</b><span>${fmt(total)}</span><small>Rank below ${fmt(U.band)} · Round 1</small></div></div>`;
-  // Two independent rankings (Hectic / Chill). Each branch belongs to exactly one group; within a group the branch rank is by
-  // number of candidates, highest = 1 (equal counts share a rank). Percentages are of all candidates in the selected rank range.
-  const all=[...cnt].map(([m,n])=>({m,n,name:ds.mcourses[m].n,t:ds.mcourses[m].t,hectic:uIsHectic(ds.mcourses[m].n)}));
-  for(const [title,flag] of [['All Branches',null]]){
-    const grp=all.filter(x=>flag===null||x.hectic===flag).sort((a,b)=>b.n-a.n||cmp(a.name,b.name));
+  // Branch rank is by number of candidates, highest = 1 (equal counts share a rank).
+  const all=[...cnt].map(([m,n])=>({m,n,name:ds.mcourses[m].n,t:ds.mcourses[m].t}));
+  for(const title of ['All Branches']){
+    const grp=all.slice().sort((a,b)=>b.n-a.n||cmp(a.name,b.name));
     let prev=-1,pr=0;grp.forEach((x,i)=>{if(x.n!==prev){pr=i+1;prev=x.n;}x.rank=pr;});
     const gtot=grp.reduce((s,x)=>s+x.n,0);
     html+=`<div class="group"><div class="ghead"><h3>${title}</h3><span class="cnt">${fmt(gtot)} candidates · ${pct(gtot)}</span></div>`;
@@ -458,7 +450,7 @@ function uRender(){
     html+=`<div class="u-tablewrap"><table class="u-table"><thead><tr><th>Branch rank</th><th>Branch</th><th class="num">Candidates</th><th class="num">% of total</th><th class="barcol">Share</th></tr></thead><tbody>`;
     for(const x of rows){
       const type=x.t==='M'?'MD / MS / DNB':'DIPLOMA';
-      html+=`<tr><td><span class="u-rk${x.rank===1?' top':''}">${x.rank}</span></td><td><span class="u-bname">${esc(x.name)}</span> <span class="tag${x.t==='D'?' r':''}">${type}</span> <span class="tag ${x.hectic?'wl-h':'wl-c'}">${x.hectic?'Hectic':'Chill'}</span></td><td class="num">${fmt(x.n)}</td><td class="num">${pct(x.n)}</td><td class="barcol"><div class="u-bar"><i style="width:${(x.n/maxn*100).toFixed(1)}%"></i></div></td></tr>`;
+      html+=`<tr><td><span class="u-rk${x.rank===1?' top':''}">${x.rank}</span></td><td><span class="u-bname">${esc(x.name)}</span> <span class="tag${x.t==='D'?' r':''}">${type}</span></td><td class="num">${fmt(x.n)}</td><td class="num">${pct(x.n)}</td><td class="barcol"><div class="u-bar"><i style="width:${(x.n/maxn*100).toFixed(1)}%"></i></div></td></tr>`;
     }
     html+=`</tbody><tfoot><tr><td></td><td>${rows.length===grp.length?'Total':'Shown ('+rows.length+' of '+grp.length+' branches)'}</td><td class="num">${fmt(shown)}</td><td class="num">${pct(shown)}</td><td class="barcol"></td></tr></tfoot></table></div></div>`;
   }
@@ -531,7 +523,7 @@ function renderDemand(){
   const pts=[];
   ds.mcourses.forEach((c,i)=>{
     const r=dClosing(ds,i,qs,cs);
-    if(r)pts.push({key:ckey(c),name:c.t==='D'?c.n+' · Diploma':c.n,t:c.t,max:r.max,cnt:r.cnt,dem:r.cnt/r.max*100,wl:uIsHectic(c.n)?'Hectic':'Chill'});
+    if(r)pts.push({key:ckey(c),name:c.t==='D'?c.n+' · Diploma':c.n,t:c.t,max:r.max,cnt:r.cnt,dem:r.cnt/r.max*100});
   });
   if(!pts.length){box.innerHTML='<div class="nodata">No Data Available</div>';fav.hidden=true;return;}
   pts.sort((a,b)=>b.dem-a.dem||cmp(a.name,b.name));   // highest demand at the top
@@ -570,20 +562,19 @@ function dDraw(box,tip,card,pts,xmax,qn,cn,svgId){
   const maxChars=Math.floor((ml-34)/(narrow?6.4:6.9));
   pts.forEach((p,k)=>{
     const cy=mt+k*rowH+rowH/2,cx=x(p.dem),dip=p.t==='D',fav=D.fav.has(p.key);
-    const row=lEl('g',{tabindex:0,role:'img','aria-label':`${p.name} (${p.wl}): demand ${dFmt(p.dem)}, ${fmt(p.cnt)} seats, cutoff rank ${fmt(p.max)}${fav?', in custom list':''}`},sv);row.style.outline='none';
+    const row=lEl('g',{tabindex:0,role:'img','aria-label':`${p.name}: demand ${dFmt(p.dem)}, ${fmt(p.cnt)} seats, cutoff rank ${fmt(p.max)}${fav?', in custom list':''}`},sv);row.style.outline='none';
     const hl=lEl('rect',{x:0,y:cy-rowH/2,width:W,height:rowH,fill:'#fff','fill-opacity':0},row);
     lEl('line',{x1:ml,x2:cx,y1:cy,y2:cy,stroke:'#3a3a3a','stroke-width':1.2,'stroke-dasharray':'2 3'},row);
     const star=lEl('text',{x:8,y:cy+4.5,fill:fav?'#8b7cff':'#555','font-size':14},row);star.textContent=fav?'★':'☆';
     const lbl=lEl('text',{x:ml-10,y:cy+4,'text-anchor':'end',fill:fav?'#fff':'#d6d6d6','font-size':narrow?10.5:11.5,'font-weight':fav?800:600},row);
-    const wlT=' · '+p.wl,nm=Math.max(4,maxChars-wlT.length);
+    const nm=Math.max(4,maxChars);
     lbl.textContent=p.name.length>nm?p.name.slice(0,nm-1)+'…':p.name;
-    const wts=lEl('tspan',{fill:p.wl==='Hectic'?'#ff7a80':'#46d369','font-weight':700},lbl);wts.textContent=wlT;
     const glow=lEl('circle',{cx,cy,r:11,fill:'#8b7cff','fill-opacity':0},row);
     const dot=lEl('circle',{cx,cy,r:6,fill:dip?'#f5f5f7':'#8b7cff',stroke:dip?'#8b7cff':'#fff','stroke-width':dip?2.4:1.6},row);
     const val=lEl('text',{x:cx+13,y:cy+4,fill:'#f5f5f7','font-size':11.5,'font-weight':800},row);val.textContent=dFmt(p.dem);
     if(cx+13+val.getComputedTextLength()>W-4){val.setAttribute('x',cx-13);val.setAttribute('text-anchor','end');}
     const on=()=>{hl.setAttribute('fill-opacity',.06);glow.setAttribute('fill-opacity',.3);dot.setAttribute('r',8);
-      tip.innerHTML=`<div class="n">${esc(p.name)}</div><div class="r">${dFmt(p.dem)}</div><div class="m">${dip?'Diploma':'MD / MS / DNB'} · ${p.wl}<br>Seats: ${fmt(p.cnt)} · Cutoff rank: ${fmt(p.max)}<br>Quota: ${esc(qn.join(', '))}<br>Category: ${esc(cn.join(', '))}<br>${fav?'★ In custom list · click to remove':'☆ Click to add to custom list'}</div>`;
+      tip.innerHTML=`<div class="n">${esc(p.name)}</div><div class="r">${dFmt(p.dem)}</div><div class="m">${dip?'Diploma':'MD / MS / DNB'}<br>Seats: ${fmt(p.cnt)} · Cutoff rank: ${fmt(p.max)}<br>Quota: ${esc(qn.join(', '))}<br>Category: ${esc(cn.join(', '))}<br>${fav?'★ In custom list · click to remove':'☆ Click to add to custom list'}</div>`;
       const cr=card.getBoundingClientRect(),br=box.getBoundingClientRect();
       const tw=Math.min(300,cr.width-16);tip.style.maxWidth=tw+'px';
       let left=br.left-cr.left+cx+18;if(left+tw>cr.width-8)left=br.left-cr.left+cx-tw-18;if(left<8)left=8;

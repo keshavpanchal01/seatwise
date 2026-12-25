@@ -118,14 +118,10 @@
 #tools #d-plot,#tools #d-fplot{width:100%;display:block}
 #tools #d-plot text,#tools #d-fplot text{font-family:inherit}
 #tools #d-plot g[role=img],#tools #d-fplot g[role=img]{cursor:pointer}
-#tools .tag.wl-h{background:rgba(139,124,255,.16);border-color:var(--x-accent-line);color:#cfc8ff}
-#tools .tag.wl-c{background:rgba(70,211,105,.14);border-color:#2a6b3a;color:#9be7ae}
 #tools .view{margin-bottom:0}
 /* the smaller site's .sub and .big names, neutralised against SeatWise's own rules */
 #tools .sub{max-width:none;margin:10px 0 0;font-size:13px}
 #tools .seg button[aria-pressed=true]{color:#08080a}
-#tools .tag.wl-h{background:rgba(255,107,107,.14);border-color:rgba(255,107,107,.55);color:#ffb3b3}
-#tools .tag.wl-c{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.45);color:#9be7c6}
 @media(max-width:600px){#tools table{min-width:0}}
 
 /* ---------- navigation menus (same look as the existing tabs) ---------- */
