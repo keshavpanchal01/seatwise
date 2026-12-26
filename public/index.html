@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#060608">
+<title>Seatwise — NEET PG institute information</title>
+<meta name="description" content="Search, filter and compare NEET PG institutes by stipend, bond and more.">
+<meta property="og:title" content="Seatwise — NEET PG institute information">
+<meta property="og:description" content="Search, filter and compare NEET PG institutes by stipend, bond and more.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Seatwise — NEET PG institute information">
+<meta name="twitter:description" content="Search, filter and compare NEET PG institutes by stipend, bond and more.">
+<style>
+:root{
+  --bg:#060608;
+  --surface:rgba(255,255,255,.045);
+  --surface2:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.09);
+  --line2:rgba(255,255,255,.16);
+  --fg:#f5f5f7;
+  --muted:#9d9da8;
+  --dim:#6d6d78;
+  --accent:#8b7cff;
+  --accent2:#2dd4bf;
+  --good:#34d399;
+  --bad:#ff6b6b;
+  --radius:20px;
+  --ease:cubic-bezier(.22,.8,.2,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1100px 560px at 8% -12%,rgba(139,124,255,.20),transparent 62%),
+    radial-gradient(900px 520px at 98% -6%,rgba(45,212,191,.13),transparent 58%),
+    var(--bg);
+  background-attachment:fixed;
+  color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.55;min-height:100vh;display:flex;flex-direction:column;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+a{color:inherit;text-decoration:none}
+.container{width:100%;max-width:1280px;margin:0 auto;padding-inline:20px}
+
+/* ---------- header ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(6,6,8,.66);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);border-bottom:1px solid var(--line)}
+header .container{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.02em}
+.mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;font-weight:800;color:#07070a;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 20px rgba(139,124,255,.35)}
+nav{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+nav a{padding:7px 16px;border-radius:999px;color:var(--muted);font-size:14px;font-weight:500;transition:color .2s,background .2s}
+nav a:hover{color:var(--fg)}
+nav a.active{color:#08080a;background:var(--fg);font-weight:600}
+
+main{flex:1;padding-block:44px 72px}
+
+/* ---------- hero ---------- */
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2)}
+h1{margin:16px 0 12px;font-size:clamp(34px,6.2vw,64px);line-height:1.04;font-weight:800;letter-spacing:-.04em;
+  background:linear-gradient(180deg,#fff 30%,#a9a9b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 0 28px;color:var(--muted);font-size:clamp(16px,2.2vw,19px);max-width:640px}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 30px}
+.stat{min-width:140px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+.stat b{display:block;font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12.5px}
+
+/* ---------- filters ---------- */
+.panel{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.025));backdrop-filter:blur(12px);padding:20px;margin-bottom:22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field>label,.field>.lbl{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+input[type=search],input[type=number],select{width:100%;height:44px;background:rgba(255,255,255,.05);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;transition:border-color .2s,background .2s,box-shadow .2s}
+input:hover,select:hover{border-color:var(--line2)}
+input::placeholder{color:var(--dim)}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239d9da8' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select option{background:#15151b;color:#f5f5f7}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,124,255,.35)}
+.pair{display:grid;grid-template-columns:96px 1fr;gap:8px}
+.clearbtn{height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--fg);font:inherit;font-weight:600;cursor:pointer;transition:background .2s,transform .2s}
+.clearbtn:hover{background:var(--surface2)}
+.clearbtn:active{transform:scale(.98)}
+
+/* ---------- table ---------- */
+.toolbar{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:12px}
+.count{color:var(--fg);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.count span.n{font-size:20px}
+.hint{color:var(--dim);font-size:13px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.025);box-shadow:0 24px 70px rgba(0,0,0,.4)}
+table{width:100%;min-width:1060px;border-collapse:collapse}
+caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+th{text-align:left;padding:0;font-size:11.5px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.04);border-bottom:1px solid var(--line);white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+th.num{text-align:right}
+.sortbtn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;width:100%;padding:14px 16px;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;transition:color .2s,background .2s}
+th.num .sortbtn{justify-content:flex-end}
+.sortbtn:hover{color:var(--fg);background:rgba(255,255,255,.04)}
+.sortbtn:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.arr{display:inline-block;width:12px;text-align:center;color:var(--dim);font-size:12px;transition:transform .25s var(--ease),color .2s}
+th[aria-sort="ascending"] .sortbtn,th[aria-sort="descending"] .sortbtn{color:var(--fg)}
+th[aria-sort="ascending"] .arr,th[aria-sort="descending"] .arr{color:var(--accent2)}
+td{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+tbody tr{transition:background .2s;animation:rowin .4s var(--ease) both}
+tbody tr:hover td{background:rgba(255,255,255,.045)}
+tbody tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.course{color:var(--muted);font-size:12.5px;max-width:200px}
+td.inst{min-width:240px;font-weight:550}
+td.st{white-space:nowrap;color:#d6d6de}
+td.empty{color:var(--dim)}
+tr.locked{cursor:pointer;position:relative}
+tr.locked td{filter:blur(5px);user-select:none;opacity:.45;transition:opacity .2s}
+tr.locked:hover td{opacity:.65;background:rgba(139,124,255,.07)}
+tr.locked td.inst{filter:none;opacity:1;position:relative}
+tr.locked td.inst .blur-txt{filter:blur(5px);user-select:none;opacity:.45;display:inline-block}
+tr.locked:hover td.inst .blur-txt{opacity:.65}
+.lockbadge{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:var(--surface2);border:1px solid var(--line2);color:var(--fg);font-size:12px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.45);z-index:2;white-space:nowrap}
+tr.locked:hover .lockbadge{border-color:var(--accent);background:rgba(139,124,255,.22)}
+.pager{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:20px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.pager button{height:40px;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--fg);font:inherit;font-weight:500;cursor:pointer;transition:background .2s,transform .2s}
+.pager button:hover:not(:disabled){background:var(--surface2)}
+.pager button:active:not(:disabled){transform:scale(.97)}
+.pager button:disabled{opacity:.35;cursor:default}
+
+.status{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:56px 16px;text-align:center}
+.status h2{margin:0 0 4px;font-size:19px}
+.status p{margin:0;color:var(--muted)}
+.status.err h2{color:var(--bad)}
+.status button{margin-top:18px;height:42px;padding:0 22px;border-radius:999px;border:0;background:var(--fg);color:#08080a;font:inherit;font-weight:600;cursor:pointer}
+.spin{width:26px;height:26px;margin:0 auto 16px;border:2px solid var(--line2);border-top-color:var(--accent2);border-radius:50%;animation:sp .8s linear infinite}
+
+/* ---------- inner pages ---------- */
+.page{max-width:760px;margin-inline:auto;animation:rise .55s var(--ease) both}
+.page.wide{max-width:900px}
+.page h1{font-size:clamp(30px,5vw,48px)}
+.page h2{margin:34px 0 8px;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.page p,.page li{color:var(--muted);font-size:15.5px;line-height:1.75;margin:0 0 12px}
+.page ul{padding-left:22px;margin:0 0 12px}
+.page li::marker{color:var(--accent)}
+.page a{color:var(--fg);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;transition:text-decoration-color .2s}
+.page a:hover{text-decoration-color:var(--accent2)}
+.doc{padding:clamp(22px,4vw,44px);border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02))}
+.doc h1{margin-top:0}
+.doc .upd{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 24px;border-radius:999px;border:0;background:var(--fg);color:#08080a;font:inherit;font-weight:650;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s,opacity .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 30px rgba(255,255,255,.18)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sec{background:transparent;color:var(--fg);border:1px solid var(--line2)}
+.btn.sec:hover:not(:disabled){background:var(--surface2);box-shadow:none}
+.btn.big{height:54px;padding:0 32px;font-size:16px}
+.page a.btn{text-decoration:none;color:#08080a}
+.page a.btn.sec{color:var(--fg)}
+
+/* contact */
+.contact{position:relative;text-align:center;padding:clamp(40px,7vw,76px) 24px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));overflow:hidden}
+.contact::before{content:"";position:absolute;inset:-40% -10% auto -10%;height:70%;background:radial-gradient(closest-side,rgba(139,124,255,.28),transparent);pointer-events:none}
+.contact>*{position:relative}
+.ico{width:96px;height:96px;margin:0 auto 22px;display:grid;place-items:center;border-radius:28px;font-size:46px;background:linear-gradient(135deg,rgba(139,124,255,.25),rgba(45,212,191,.2));border:1px solid var(--line2);box-shadow:0 18px 50px rgba(139,124,255,.25);animation:float 5s ease-in-out infinite}
+.contact h1{margin:0 0 10px}
+.contact p{margin:0 auto 26px;max-width:420px}
+.mail{display:inline-flex;align-items:center;gap:10px;padding:14px 26px;border-radius:999px;background:var(--fg);color:#08080a!important;font-weight:650;font-size:17px;text-decoration:none!important;transition:transform .2s var(--ease),box-shadow .2s}
+.mail:hover{transform:translateY(-2px);box-shadow:0 14px 40px rgba(255,255,255,.2)}
+
+/* premium */
+.pcard{margin-top:6px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0;border:1px solid var(--line);border-radius:28px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.plan{padding:clamp(24px,4vw,40px);background:radial-gradient(120% 90% at 0% 0%,rgba(139,124,255,.28),transparent 60%),radial-gradient(100% 80% at 100% 100%,rgba(45,212,191,.16),transparent 60%);border-right:1px solid var(--line)}
+.plan .tag{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent2)}
+.plan .price{font-size:clamp(46px,7vw,68px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:8px 0 2px}
+.plan .once{color:var(--muted);margin:0 0 22px}
+.plan ul{list-style:none;padding:0;margin:0}
+.plan li{position:relative;padding-left:28px;margin:0 0 10px;color:#d6d6de;font-size:14.5px}
+.plan li::before{content:"✓";position:absolute;left:0;top:0;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#07070a;background:var(--accent2)}
+.pact{padding:clamp(24px,4vw,40px);display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:300px}
+.pact h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.pact p{margin:0}
+.profile{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;color:#07070a;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.who{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:700;letter-spacing:-.02em}
+.tick{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:800;color:#06251d;background:var(--good);box-shadow:0 0 16px rgba(52,211,153,.55);animation:pop .5s var(--ease) both}
+.email{color:var(--muted);font-size:13.5px}
+.badge{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:600;border:1px solid var(--line2);background:var(--surface)}
+.badge.ok{color:var(--good);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.msg{min-height:20px;font-size:14px;color:var(--muted)}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--good)}
+.pact .field{max-width:380px}
+.page.wide h1{margin-bottom:30px}
+.pcard{margin-top:0}
+.plan{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.plan .tag{padding:6px 14px;border-radius:999px;border:1px solid rgba(45,212,191,.35);background:rgba(45,212,191,.08)}
+.plan .price{background:linear-gradient(180deg,#fff 30%,#a9a9b6);-webkit-background-clip:text;background-clip:text;color:transparent;margin:18px 0 4px}
+.plan .once{margin:0}
+.pact{padding-inline:clamp(28px,5vw,56px);gap:18px}
+.pact .profile{padding-bottom:18px;border-bottom:1px solid var(--line)}
+.pact .msg:empty{display:none}
+#gbtn,#gbtn iframe{color-scheme:light;background:transparent}
+.note{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px;font-size:14px;color:var(--muted)}
+code{background:var(--surface2);padding:1px 6px;border-radius:6px;font-size:.92em}
+
+footer{border-top:1px solid var(--line);background:rgba(0,0,0,.25)}
+footer .container{display:flex;flex-wrap:wrap;gap:10px 24px;padding-block:26px}
+footer a{color:var(--muted);font-size:13px;transition:color .2s}
+footer a:hover{color:var(--fg)}
+
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+#home>*{animation:rise .6s var(--ease) both}
+#home>*:nth-child(2){animation-delay:.05s}#home>*:nth-child(3){animation-delay:.1s}#home>*:nth-child(4){animation-delay:.15s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (max-width:760px){
+  .pcard{grid-template-columns:1fr}
+  .plan{border-right:0;border-bottom:1px solid var(--line)}
+}
+@media (max-width:560px){
+  .container{padding-inline:16px}
+  header .container{height:58px}
+  header .container{gap:8px}
+  .brand{font-size:17px;gap:8px}
+  nav a{padding:6px 10px;font-size:13px}
+  .panel{padding:16px}
+  .filters{grid-template-columns:1fr}
+  .stat{flex:1 1 calc(33% - 12px);min-width:0;padding:12px}
+  .stat b{font-size:21px}
+  main{padding-block:28px 56px}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap">
+<link rel="stylesheet" href="cutoffs.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <div class="container">
+    <a class="brand" href="#home"><span class="mark" aria-hidden="true">S</span>Seatwise</a>
+    <nav aria-label="Main">
+      <a id="nav-home" href="#home">Home</a>
+      <div class="navdd"><button type="button" class="navbtn" id="nav-cutoffs" aria-expanded="false" aria-controls="menu-cutoffs">Cutoffs <i aria-hidden="true">▾</i></button>
+        <div class="navmenu" id="menu-cutoffs" hidden><a href="#cutoff">Cutoff</a><a href="#ladder">Cutoffs Ladder</a></div></div>
+      <div class="navdd"><button type="button" class="navbtn" id="nav-analysis" aria-expanded="false" aria-controls="menu-analysis">Analysis <i aria-hidden="true">▾</i></button>
+        <div class="navmenu" id="menu-analysis" hidden><a href="#analysis">Branch Analysis</a><a id="nav-demand" href="#demand">Demand</a></div></div>
+      <a id="nav-premium" href="#premium">Premium</a>
+      <a id="nav-contact" href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+<div id="home">
+  <div>
+    <span class="eyebrow"><i></i>Seatwise</span>
+    <h1>NEET PG institute information.</h1>
+    <p class="sub">Search and compare institutes by stipend, bond and more.</p>
+    <div class="stats" id="stats" hidden>
+      <div class="stat"><b id="st-i">0</b><span>Institute records</span></div>
+      <div class="stat"><b id="st-s">0</b><span>States and UTs</span></div>
+      <div class="stat"><b id="st-t">0</b><span>Course types</span></div>
+    </div>
+  </div>
+
+  <div id="status" class="status" role="status" aria-live="polite">
+    <div class="spin" aria-hidden="true"></div>
+    <h2>Loading the latest data…</h2>
+    <p>Fetching the college list.</p>
+  </div>
+
+  <div id="app" hidden>
+    <div class="panel">
+      <div class="filters">
+        <div class="field"><label for="course">Course Type</label>
+          <select id="course"><option value="">All types</option></select></div>
+        <div class="field"><label for="state">State</label>
+          <select id="state"><option value="">All states</option></select></div>
+        <div class="field"><label for="q">Institute</label>
+          <input id="q" type="search" autocomplete="off" placeholder="Search institute name"></div>
+        <div class="field"><span class="lbl" id="stiplbl">Stipends</span>
+          <div class="pair" role="group" aria-labelledby="stiplbl">
+            <select id="year" aria-label="Stipend year">
+              <option value="3">Year 1</option>
+              <option value="4">Year 2</option>
+              <option value="5">Year 3</option>
+            </select>
+            <input id="stip" type="number" min="0" inputmode="numeric" placeholder="Greater than" aria-label="Stipend greater than">
+          </div></div>
+        <div class="field"><label for="bondy">Bond Years</label>
+          <select id="bondy"><option value="">All</option></select></div>
+        <div class="field"><label for="bondp">Bond Penalty</label>
+          <select id="bondp"><option value="">All</option></select></div>
+        <div class="field"><label for="bed">BED</label>
+          <input id="bed" type="number" min="0" inputmode="numeric" placeholder="Greater than"></div>
+        <div class="field"><span class="lbl">&nbsp;</span>
+          <button type="button" class="clearbtn" id="clear">Clear All</button></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="count"><span class="n" id="n">0</span> matching records</div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="rows"></tbody>
+        <caption>NEET PG institute information</caption>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" id="prev">‹ Previous</button>
+      <span id="pg"></span>
+      <button type="button" id="next">Next ›</button>
+    </div>
+  </div>
+</div>
+
+<div id="tools" hidden>
+  <span class="eyebrow"><i></i>Round 1</span>
+  <h1><span id="h-round">Round 1</span> <em id="h-word">cutoff</em></h1>
+  <div class="xmsg" id="x-msg" role="status" aria-live="polite" hidden></div>
+
+  <div class="status x-lock" id="x-lock" hidden></div>
+
+  <section class="view" id="v-cutoff" hidden>
+    <div class="group"><div class="ghead"><h3>Allotted Quota</h3><span class="cnt" id="t-qc"></span>
+      <div class="acts"><button class="mini" data-a="t-q-all">Select all</button><button class="mini" data-a="t-q-none">Clear all</button></div></div>
+      <div class="chips" id="t-q"></div></div>
+    <div class="group"><div class="ghead"><h3>Allotted Category</h3><span class="cnt" id="t-cc"></span>
+      <div class="acts"><button class="mini" data-a="t-c-all">Select all</button><button class="mini" data-a="t-c-none">Clear all</button></div></div>
+      <div class="chips" id="t-c"></div></div>
+    <div class="group"><div class="ghead"><h3>MD / MS / DNB</h3><span class="cnt" id="t-mc"></span>
+      <div class="acts"><button class="mini" data-a="t-m-all">Select all</button><button class="mini" data-a="t-m-none">Clear all</button></div></div>
+      <div class="chips" id="t-m"></div></div>
+    <div class="group"><div class="ghead"><h3>Diploma</h3><span class="cnt" id="t-dc"></span>
+      <div class="acts"><button class="mini" data-a="t-d-all">Select all</button><button class="mini" data-a="t-d-none">Clear all</button></div></div>
+      <div class="chips" id="t-d"></div></div>
+    <div id="t-out"></div>
+  </section>
+
+  <section class="view" id="v-ladder" hidden>
+    <div class="group"><div class="ghead"><h3>Allotted Quota</h3><span class="cnt" id="l-qc"></span>
+      <div class="acts"><button class="mini" data-la="q-all">Select all</button><button class="mini" data-la="q-none">Clear all</button></div></div>
+      <div class="chips" id="l-q"></div></div>
+    <div class="group"><div class="ghead"><h3>Allotted Category</h3><span class="cnt" id="l-cc"></span>
+      <div class="acts"><button class="mini" data-la="c-all">Select all</button><button class="mini" data-la="c-none">Clear all</button></div></div>
+      <div class="chips" id="l-c"></div></div>
+    <div class="l-card" id="l-card" hidden>
+      <div id="l-box"></div>
+      <div class="l-tip" id="l-tip"></div>
+    </div>
+    <div class="l-fav" id="l-fav" hidden>
+      <div class="ghead"><h3>My Favourite Specialities</h3><span class="cnt" id="l-fc"></span>
+        <div class="acts"><button class="mini" id="l-fclear">Clear all</button></div></div>
+      <div class="l-card" id="l-fcard">
+        <div id="l-fbox"></div>
+        <div class="l-tip" id="l-ftip"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-u10k" hidden>
+    <div class="group"><div class="ghead"><h3>Rank range</h3>
+      <div class="seg wrapseg" id="u-band"></div></div></div>
+    <div class="group"><div class="ghead"><h3>Course</h3>
+      <div class="seg wrapseg" id="u-type"><button data-v="ALL" aria-pressed="true">Select All</button><button data-v="MD" aria-pressed="false">MD</button><button data-v="DNB" aria-pressed="false">DNB</button><button data-v="MS" aria-pressed="false">MS</button><button data-v="D" aria-pressed="false">Diploma</button></div></div></div>
+    <div class="u-tools">
+      <input type="search" class="usearch" id="u-search" placeholder="Search branch…" aria-label="Search branch">
+      <div class="seg wrapseg" id="u-sort" role="group" aria-label="Sort branches">
+        <button data-v="rank" aria-pressed="true">Most candidates</button><button data-v="fewest" aria-pressed="false">Fewest</button><button data-v="az" aria-pressed="false">A–Z</button><button data-v="za" aria-pressed="false">Z–A</button>
+      </div>
+    </div>
+    <div id="u-out"></div>
+  </section>
+
+  <section class="view" id="v-demand" hidden>
+    <div class="group"><div class="ghead"><h3>Allotted Quota</h3><span class="cnt" id="d-qc"></span>
+      <div class="acts"><button class="mini" data-da="q-all">Select all</button><button class="mini" data-da="q-none">Clear all</button></div></div>
+      <div class="chips" id="d-q"></div></div>
+    <div class="group"><div class="ghead"><h3>Allotted Category</h3><span class="cnt" id="d-cc"></span>
+      <div class="acts"><button class="mini" data-da="c-all">Select all</button><button class="mini" data-da="c-none">Clear all</button></div></div>
+      <div class="chips" id="d-c"></div></div>
+    <div class="l-card" id="d-card" hidden>
+      <div id="d-box"></div>
+      <div class="l-tip" id="d-tip"></div>
+    </div>
+    <div class="l-fav" id="d-fav" hidden>
+      <div class="ghead"><h3>My Custom List</h3><span class="cnt" id="d-fc"></span>
+        <div class="acts"><button class="mini" id="d-fclear">Clear all</button></div></div>
+      <div class="l-card" id="d-fcard">
+        <div id="d-fbox"></div>
+        <div class="l-tip" id="d-ftip"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section id="page" class="page" hidden></section>
+</main>
+
+<footer>
+  <div class="container">
+    <a href="#terms">Terms and Conditions</a>
+    <a href="#privacy">Privacy Policy</a>
+    <a href="#refunds">Cancellation and Refund Policy</a>
+    <a href="#shipping">Shipping and Exchange Policy</a>
+    <a href="#contact">Contact Us</a>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="legal.js"></script>
+<script src="main.js"></script>
+<script src="cutoffs.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "seatwise",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node tests/backend.test.mjs" }
+}
